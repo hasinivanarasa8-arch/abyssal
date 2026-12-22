@@ -927,7 +927,7 @@
 
   function render(now) {
     frameId = 0;
-    if (document.hidden) return;
+    if (document.hidden || !api.active) return;
     if (lastRenderAt && now - lastRenderAt < FRAME_INTERVAL) {
       frameId = requestAnimationFrame(render);
       return;
@@ -1168,17 +1168,22 @@
     frameId = requestAnimationFrame(render);
   }
 
+  function stop() {
+    if (frameId) {
+      cancelAnimationFrame(frameId);
+      frameId = 0;
+    }
+  }
+
   function start() {
-    if (!frameId && !document.hidden) {
+    if (!frameId && !document.hidden && api.active && activeView !== 'speed') {
       lastTime = performance.now();
       frameId = requestAnimationFrame(render);
     }
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && frameId) {
-      cancelAnimationFrame(frameId);
-      frameId = 0;
-    } else if (!document.hidden) start();
+    if (document.hidden) stop();
+    else start();
   });
   start();
 
@@ -1187,6 +1192,11 @@
     taskLayer.visible = view === 'tasks';
     timerLayer.visible = view === 'timer';
     reef.visible = false;
+    if (view === 'speed') {
+      stop();
+      if (api.active) renderer.render(scene, camera);
+      return;
+    }
     if (view === 'timer') {
       initWhalePass(1, true);
       if (whales) whales.reset && whales.reset();
@@ -1198,6 +1208,7 @@
   renderer.domElement.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     api.active = false;
+    stop();
     document.body.classList.remove('has-webgl-ocean');
   });
 })();
