@@ -1,6 +1,6 @@
 # Abyssal
 
-A lightweight deep-ocean workspace combining a **To-Do List**, **Focus Timer & Stopwatch** (with a realistic animated humpback whale), and an **integer Network Speed test** — packaged with **Tauri v2** for both **Windows** and **macOS**.
+A lightweight deep-ocean workspace combining a **To-Do List**, **Focus Timer & Stopwatch** and an **Network Speed test** — packaged with **Tauri v2** for both **Windows** and **macOS**.
 
 ## Downloads
 
