@@ -1,6 +1,6 @@
 {
   "name": "abyssal",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Abyssal — Deep-ocean To-Do List, Focus Timer, and Network Speed desktop app.",
   "scripts": {

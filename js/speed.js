@@ -46,7 +46,6 @@
     detailUpload: document.getElementById('detailUpload'),
     detailLatency: document.getElementById('detailLatency'),
     detailJitter: document.getElementById('detailJitter'),
-    metaLine: document.getElementById('speedMetaLine'),
     navBadge: document.getElementById('navSpeedBadge'),
   };
 
@@ -278,7 +277,6 @@
     els.detailLatency.textContent = 'Testing...';
     els.detailJitter.textContent = 'Testing...';
     els.phase.textContent = 'Measuring latency...';
-    els.metaLine.textContent = 'Server: Finding a reachable test endpoint...';
     setSpeedDisplay(0, true);
     setProgress(4);
     setRunningUI(true);
@@ -295,7 +293,6 @@
           els.detailJitter.textContent = 'Testing...';
           setProgress(4);
           els.phase.textContent = 'Primary test server unavailable; trying backup...';
-          els.metaLine.textContent = `Server: ${activeServer.name} · Retrying`;
         }
 
         try {
@@ -305,22 +302,18 @@
           setProgress(15);
 
           els.phase.textContent = 'Measuring download speed...';
-          els.metaLine.textContent = `Server: ${activeServer.name} · Downloading`;
           const downMbps = await measureDownload(signal);
           setSpeedDisplay(downMbps);
           els.detailDownload.textContent = `${formatMbps(downMbps)} Mbps`;
           setProgress(72);
 
           els.phase.textContent = 'Measuring upload speed...';
-          els.metaLine.textContent = `Server: ${activeServer.name} · Uploading`;
           const upMbps = await measureUpload(signal, downMbps);
           els.detailUpload.textContent = `${formatMbps(upMbps)} Mbps`;
 
           setSpeedDisplay(downMbps);
           setProgress(100);
           els.phase.textContent = 'Test complete';
-          const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          els.metaLine.textContent = `Server: ${activeServer.name} · Tested at ${timeStr}`;
           if (els.navBadge) {
             els.navBadge.textContent = `${formatMbps(downMbps)} Mbps`;
           }

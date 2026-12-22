@@ -6,10 +6,10 @@ A lightweight deep-ocean workspace combining a **To-Do List**, **Focus Timer & S
 
 Grab the latest installers from the **Releases** page (no website hosting required):
 
-- **Windows:** `Abyssal_1.0.0_x64-setup.exe` (recommended) or `.msi`
+- **Windows:** `Abyssal_1.0.1_x64-setup.exe` (recommended) or `.msi`
   - *First open:* Because this app is unsigned, Windows SmartScreen may show a prompt — click **More info → Run anyway**.
-- **macOS (Apple Silicon M1–M4):** `Abyssal_1.0.0_aarch64.dmg`
-- **macOS (Intel):** `Abyssal_1.0.0_x64.dmg`
+- **macOS (Apple Silicon M1–M4):** `Abyssal_1.0.1_aarch64.dmg`
+- **macOS (Intel):** `Abyssal_1.0.1_x64.dmg`
   - *First open:* Right-click the app → **Open** (or allow in **System Settings → Privacy & Security → Open Anyway**).
 
 ## Building Releases

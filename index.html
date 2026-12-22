@@ -2035,7 +2035,6 @@ body.has-webgl-ocean .ocean-vignette {
     <!-- ==================== VIEW 1: TO-DO LIST ==================== -->
     <section class="view view--tasks is-active" id="view-tasks" aria-label="To-Do List">
       <div class="tasks-hero">
-        <p class="hero-kicker">BLUE OCEAN WORKSPACE</p>
         <h1 class="hero-title">My Tasks</h1>
       </div>
 
@@ -2192,7 +2191,6 @@ body.has-webgl-ocean .ocean-vignette {
     <!-- ==================== VIEW 2: TIMER & STOPWATCH (with 2 swimming whales in BG) ==================== -->
     <section class="view view--timer" id="view-timer" aria-label="Timer and Stopwatch" hidden>
       <div class="timer-header">
-        <p class="hero-kicker">DEEP FOCUS CHRONOMETER</p>
         <h1 class="hero-title hero-title--timer" id="timerViewTitle">Timer</h1>
       </div>
 
@@ -2371,7 +2369,6 @@ body.has-webgl-ocean .ocean-vignette {
               <span class="speed-detail-value" id="detailJitter">—</span>
             </div>
           </div>
-          <div class="speed-meta-line" id="speedMetaLine">Server: Cloudflare Edge &middot; Real browser transfer test</div>
         </div>
       </div>
     </section>
@@ -2494,7 +2491,7 @@ body.has-webgl-ocean .ocean-vignette {
   <script src="js/whale-3d.js?v=20261222-5"></script>
   <script src="js/jellyfish-reference-texture.js?v=20261221-1"></script>
   <script src="js/whale-reference-texture.js?v=20261222-3"></script>
-  <script src="js/abyssal-scene.js?v=20261222-6"></script>
+  <script src="js/abyssal-scene.js?v=20261222-7"></script>
   <script>
 
 // ===== ocean.js =====
@@ -3724,7 +3721,7 @@ body.has-webgl-ocean .ocean-vignette {
     }
   }
 
-  const PRIO_RANK = { high: 0, medium: 1, low: 2 };
+  const PRIO_RANK = { high: 0, medium: 1, low: 2, none: 3 };
 
   function getFilteredTasks() {
     const q = searchQuery.trim().toLowerCase();
@@ -3745,14 +3742,14 @@ body.has-webgl-ocean .ocean-vignette {
     list.sort((a, b) => {
       if (a.completed !== b.completed) return a.completed ? 1 : -1;
       if (sortMode === 'priority') {
-        const p = PRIO_RANK[a.priority] - PRIO_RANK[b.priority];
+        const p = (PRIO_RANK[a.priority] ?? 3) - (PRIO_RANK[b.priority] ?? 3);
         if (p !== 0) return p;
         return getDeadlineInfo(a).ts - getDeadlineInfo(b).ts;
       }
       if (sortMode === 'deadline') {
         const d = getDeadlineInfo(a).ts - getDeadlineInfo(b).ts;
         if (d !== 0) return d;
-        return PRIO_RANK[a.priority] - PRIO_RANK[b.priority];
+        return (PRIO_RANK[a.priority] ?? 3) - (PRIO_RANK[b.priority] ?? 3);
       }
       if (sortMode === 'title') {
         return a.title.localeCompare(b.title);
@@ -3797,7 +3794,10 @@ body.has-webgl-ocean .ocean-vignette {
       item.dataset.priority = task.priority;
       item.dataset.tiltStrength = '4';
 
-      const prioLabel = task.priority.charAt(0).toUpperCase() + task.priority.slice(1);
+      const prioBadge =
+        task.priority === 'high' || task.priority === 'low'
+          ? `<span class="badge badge--${task.priority}">${task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}</span>`
+          : '';
       const deadlineBadge =
         dl.state !== 'none'
           ? `<span class="badge badge--deadline${dl.state === 'overdue' ? ' badge--overdue' : dl.state === 'today' ? ' badge--today' : ''}">
@@ -3821,10 +3821,7 @@ body.has-webgl-ocean .ocean-vignette {
             <span class="task-title">${escapeHtml(task.title)}</span>
           </div>
           ${task.note ? `<p class="task-note">${escapeHtml(task.note)}</p>` : ''}
-          <div class="task-badges">
-            <span class="badge badge--${task.priority}">${prioLabel}</span>
-            ${deadlineBadge}
-          </div>
+          ${prioBadge || deadlineBadge ? `<div class="task-badges">${prioBadge}${deadlineBadge}</div>` : ''}
         </div>
         <div class="task-actions">
           <button type="button" class="task-action-btn" data-action="edit" aria-label="Edit task" title="Edit">
@@ -3868,7 +3865,7 @@ body.has-webgl-ocean .ocean-vignette {
       id: cryptoId(),
       title,
       note: els.noteInput ? els.noteInput.value.trim() : '',
-      priority: els.priorityInput ? (els.priorityInput.value || 'medium') : 'medium',
+      priority: els.priorityInput ? (els.priorityInput.value || 'none') : 'none',
       dueDate: els.dateInput ? (els.dateInput.value || '') : '',
       dueTime: els.timeInput ? (els.timeInput.value || '') : '',
       completed: false,
@@ -4418,7 +4415,6 @@ body.has-webgl-ocean .ocean-vignette {
     detailUpload: document.getElementById('detailUpload'),
     detailLatency: document.getElementById('detailLatency'),
     detailJitter: document.getElementById('detailJitter'),
-    metaLine: document.getElementById('speedMetaLine'),
     navBadge: document.getElementById('navSpeedBadge'),
   };
 
@@ -4650,7 +4646,6 @@ body.has-webgl-ocean .ocean-vignette {
     els.detailLatency.textContent = 'Testing...';
     els.detailJitter.textContent = 'Testing...';
     els.phase.textContent = 'Measuring latency...';
-    els.metaLine.textContent = 'Server: Finding a reachable test endpoint...';
     setSpeedDisplay(0, true);
     setProgress(4);
     setRunningUI(true);
@@ -4667,7 +4662,6 @@ body.has-webgl-ocean .ocean-vignette {
           els.detailJitter.textContent = 'Testing...';
           setProgress(4);
           els.phase.textContent = 'Primary test server unavailable; trying backup...';
-          els.metaLine.textContent = `Server: ${activeServer.name} · Retrying`;
         }
 
         try {
@@ -4677,22 +4671,18 @@ body.has-webgl-ocean .ocean-vignette {
           setProgress(15);
 
           els.phase.textContent = 'Measuring download speed...';
-          els.metaLine.textContent = `Server: ${activeServer.name} · Downloading`;
           const downMbps = await measureDownload(signal);
           setSpeedDisplay(downMbps);
           els.detailDownload.textContent = `${formatMbps(downMbps)} Mbps`;
           setProgress(72);
 
           els.phase.textContent = 'Measuring upload speed...';
-          els.metaLine.textContent = `Server: ${activeServer.name} · Uploading`;
           const upMbps = await measureUpload(signal, downMbps);
           els.detailUpload.textContent = `${formatMbps(upMbps)} Mbps`;
 
           setSpeedDisplay(downMbps);
           setProgress(100);
           els.phase.textContent = 'Test complete';
-          const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          els.metaLine.textContent = `Server: ${activeServer.name} · Tested at ${timeStr}`;
           if (els.navBadge) {
             els.navBadge.textContent = `${formatMbps(downMbps)} Mbps`;
           }

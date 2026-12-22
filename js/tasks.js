@@ -200,7 +200,7 @@
     }
   }
 
-  const PRIO_RANK = { high: 0, medium: 1, low: 2 };
+  const PRIO_RANK = { high: 0, medium: 1, low: 2, none: 3 };
 
   function getFilteredTasks() {
     const q = searchQuery.trim().toLowerCase();
@@ -221,14 +221,14 @@
     list.sort((a, b) => {
       if (a.completed !== b.completed) return a.completed ? 1 : -1;
       if (sortMode === 'priority') {
-        const p = PRIO_RANK[a.priority] - PRIO_RANK[b.priority];
+        const p = (PRIO_RANK[a.priority] ?? 3) - (PRIO_RANK[b.priority] ?? 3);
         if (p !== 0) return p;
         return getDeadlineInfo(a).ts - getDeadlineInfo(b).ts;
       }
       if (sortMode === 'deadline') {
         const d = getDeadlineInfo(a).ts - getDeadlineInfo(b).ts;
         if (d !== 0) return d;
-        return PRIO_RANK[a.priority] - PRIO_RANK[b.priority];
+        return (PRIO_RANK[a.priority] ?? 3) - (PRIO_RANK[b.priority] ?? 3);
       }
       if (sortMode === 'title') {
         return a.title.localeCompare(b.title);
@@ -273,7 +273,10 @@
       item.dataset.priority = task.priority;
       item.dataset.tiltStrength = '4';
 
-      const prioLabel = task.priority.charAt(0).toUpperCase() + task.priority.slice(1);
+      const prioBadge =
+        task.priority === 'high' || task.priority === 'low'
+          ? `<span class="badge badge--${task.priority}">${task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}</span>`
+          : '';
       const deadlineBadge =
         dl.state !== 'none'
           ? `<span class="badge badge--deadline${dl.state === 'overdue' ? ' badge--overdue' : dl.state === 'today' ? ' badge--today' : ''}">
@@ -284,6 +287,9 @@
               ${escapeHtml(dl.label)}
             </span>`
           : '';
+      const badgesHtml = prioBadge || deadlineBadge
+        ? `<div class="task-badges">${prioBadge}${deadlineBadge}</div>`
+        : '';
 
       item.innerHTML = `
         <span class="card-glare" aria-hidden="true"></span>
@@ -297,10 +303,7 @@
             <span class="task-title">${escapeHtml(task.title)}</span>
           </div>
           ${task.note ? `<p class="task-note">${escapeHtml(task.note)}</p>` : ''}
-          <div class="task-badges">
-            <span class="badge badge--${task.priority}">${prioLabel}</span>
-            ${deadlineBadge}
-          </div>
+          ${badgesHtml}
         </div>
         <div class="task-actions">
           <button type="button" class="task-action-btn" data-action="edit" aria-label="Edit task" title="Edit">
@@ -344,7 +347,7 @@
       id: cryptoId(),
       title,
       note: els.noteInput ? els.noteInput.value.trim() : '',
-      priority: els.priorityInput ? (els.priorityInput.value || 'medium') : 'medium',
+      priority: els.priorityInput ? (els.priorityInput.value || 'none') : 'none',
       dueDate: els.dateInput ? (els.dateInput.value || '') : '',
       dueTime: els.timeInput ? (els.timeInput.value || '') : '',
       completed: false,

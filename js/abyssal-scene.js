@@ -385,6 +385,75 @@
   });
   stars.add(new THREE.Points(starGeometry, starMaterial));
 
+  // Rising luminous underwater bubble field for the main Tasks view.
+  // Renders as crisp glassy circular rims with tiny top-left specular highlights.
+  const BUBBLE_COUNT = 95;
+  const bubblePositions = new Float32Array(BUBBLE_COUNT * 3);
+  const bubbleSizes = new Float32Array(BUBBLE_COUNT);
+  const bubbleAlphas = new Float32Array(BUBBLE_COUNT);
+  const bubbleSeeds = [];
+  for (let i = 0; i < BUBBLE_COUNT; i++) {
+    const baseX = (random() - 0.5) * 18.5;
+    const y = (random() - 0.5) * 12.2;
+    const z = -0.6 - random() * 6.5;
+    const depthScale = 1 - Math.min(0.65, (-z - 0.6) / 10);
+    const speed = (0.34 + random() * 0.72) * (0.7 + depthScale * 0.5);
+    const swayAmp = 0.08 + random() * 0.24;
+    const swayFreq = 0.45 + random() * 0.85;
+    const phase = random() * Math.PI * 2;
+    const size = (6 + Math.pow(random(), 1.9) * 20) * (0.65 + depthScale * 0.55);
+    const alpha = (0.16 + random() * 0.34) * (0.55 + depthScale * 0.55);
+    bubblePositions[i * 3] = baseX;
+    bubblePositions[i * 3 + 1] = y;
+    bubblePositions[i * 3 + 2] = z;
+    bubbleSizes[i] = size;
+    bubbleAlphas[i] = alpha;
+    bubbleSeeds.push({ baseX, speed, swayAmp, swayFreq, phase, baseAlpha: alpha });
+  }
+  const bubbleGeometry = new THREE.BufferGeometry();
+  bubbleGeometry.setAttribute('position', new THREE.BufferAttribute(bubblePositions, 3));
+  bubbleGeometry.setAttribute('aSize', new THREE.BufferAttribute(bubbleSizes, 1));
+  bubbleGeometry.setAttribute('aAlpha', new THREE.BufferAttribute(bubbleAlphas, 1));
+  const bubbleMaterial = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.0) },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aAlpha;
+      uniform float uPixelRatio;
+      varying float vAlpha;
+      void main() {
+        vAlpha = aAlpha;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * uPixelRatio * (14.5 / max(2.0, -mvPos.z));
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      void main() {
+        vec2 p = (gl_PointCoord - 0.5) * 2.0;
+        float r = length(p);
+        if (r > 1.0) discard;
+        // Soft hollow glass bubble ring + delicate upper-left specular glint
+        float rim = smoothstep(0.56, 0.90, r) * (1.0 - smoothstep(0.92, 1.0, r));
+        float fill = (1.0 - r) * 0.14;
+        float glint = pow(clamp(1.0 - length(p - vec2(-0.34, 0.34)) * 2.3, 0.0, 1.0), 3.0) * 0.85;
+        float alpha = (rim * 0.85 + fill + glint) * vAlpha;
+        vec3 col = mix(vec3(0.32, 0.78, 1.0), vec3(0.86, 0.97, 1.0), glint);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const bubbles = new THREE.Points(bubbleGeometry, bubbleMaterial);
+  bubbles.name = 'Rising ocean bubbles';
+  bubbles.frustumCulled = false;
+  taskLayer.add(bubbles);
+
   // Sculpted ribbon blades create a low reef frame. Their curved geometry sits
   // in real depth and catches the same cool lighting as the animals.
   const fronds = [];
@@ -615,6 +684,23 @@
       fronds.forEach(({ blade, phase }) => {
         blade.rotation.z = Math.sin(time * 0.25 + phase) * 0.035;
       });
+      // Gently rise and sway the ocean bubbles across the main Tasks backdrop
+      const bPos = bubbleGeometry.attributes.position.array;
+      const bAlpha = bubbleGeometry.attributes.aAlpha.array;
+      for (let i = 0; i < BUBBLE_COUNT; i++) {
+        const s = bubbleSeeds[i];
+        let y = bPos[i * 3 + 1] + s.speed * dt * (prefersReducedMotion ? 0.3 : 1);
+        if (y > 6.4) {
+          y = -6.4 - Math.random() * 0.8;
+          s.baseX = (Math.random() - 0.5) * 18.5;
+        }
+        bPos[i * 3] = s.baseX + Math.sin(time * s.swayFreq + s.phase) * s.swayAmp * motionAmount;
+        bPos[i * 3 + 1] = y;
+        const fadeEdge = THREE.MathUtils.clamp((6.4 - Math.abs(y)) / 1.4, 0, 1);
+        bAlpha[i] = s.baseAlpha * fadeEdge;
+      }
+      bubbleGeometry.attributes.position.needsUpdate = true;
+      bubbleGeometry.attributes.aAlpha.needsUpdate = true;
     } else if (activeView === 'timer') {
       const motionAmount = prefersReducedMotion ? 0.22 : 1;
       if (referenceWhale.visible) {
