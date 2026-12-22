@@ -56,8 +56,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
-          releaseName: 'Abyssal ${{ startsWith(github.ref, "refs/tags/") && github.ref_name || "v1.0.0" }}'
+          tagName: v__VERSION__
+          releaseName: 'Abyssal v__VERSION__'
           releaseBody: |
             Desktop installers for **Abyssal** — To-Do List, Focus Timer & Network Speed app.
 
