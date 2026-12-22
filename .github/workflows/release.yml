@@ -18,12 +18,6 @@ jobs:
           - platform: windows-latest
             rust_target: x86_64-pc-windows-msvc
             args: ''
-          - platform: macos-latest
-            rust_target: aarch64-apple-darwin
-            args: '--target aarch64-apple-darwin'
-          - platform: macos-latest
-            rust_target: x86_64-apple-darwin
-            args: '--target x86_64-apple-darwin'
 
     runs-on: ${{ matrix.platform }}
 
@@ -61,13 +55,10 @@ jobs:
           releaseName: 'Abyssal v__VERSION__'
           includeUpdaterJson: true
           releaseBody: |
-            Desktop installers for **Abyssal** — To-Do List, Focus Timer & Network Speed app.
+            Windows desktop installers for **Abyssal** — To-Do List, Focus Timer & Network Speed app.
 
-            - **Windows:** Download the `*_x64-setup.exe` (recommended) or `.msi` installer.
+            - **Windows (x64):** Download the `*_x64-setup.exe` (recommended) or `.msi` installer.
               - First launch may show Windows SmartScreen (unsigned indie app): click **More info → Run anyway**.
-            - **macOS (Apple Silicon M1–M4):** Download the `*_aarch64.dmg` installer.
-            - **macOS (Intel):** Download the `*_x64.dmg` installer.
-              - First launch may show a Gatekeeper prompt: **Right-click → Open** (or allow in *System Settings → Privacy & Security*).
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
