@@ -1,0 +1,20 @@
+# Dependencies & build output
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Unused backup / scratch preview images (kept locally, not pushed)
+abyssal-preview.png
+abyssal-timer-preview.png
+assets/jellyfish-cutout-check.jpg
+assets/jellyfish-reference.png
+assets/jellyfish-reference-cutout.png
+assets/jellyfish-reference-cutout-q92.webp
+assets/jellyfish-reference-cutout-q96.webp

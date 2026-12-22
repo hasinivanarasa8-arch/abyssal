@@ -1,0 +1,71 @@
+name: Build & Release Abyssal
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+            args: ''
+          - platform: macos-latest
+            rust_target: aarch64-apple-darwin
+            args: '--target aarch64-apple-darwin'
+          - platform: macos-latest
+            rust_target: x86_64-apple-darwin
+            args: '--target x86_64-apple-darwin'
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install dependencies & build frontend
+        run: |
+          npm install
+          npm run build
+
+      - name: Build Tauri app and upload release assets
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0' }}
+          releaseName: 'Abyssal ${{ startsWith(github.ref, "refs/tags/") && github.ref_name || "v1.0.0" }}'
+          releaseBody: |
+            Desktop installers for **Abyssal** — To-Do List, Focus Timer & Network Speed app.
+
+            - **Windows:** Download the `*_x64-setup.exe` (recommended) or `.msi` installer.
+              - First launch may show Windows SmartScreen (unsigned indie app): click **More info → Run anyway**.
+            - **macOS (Apple Silicon M1–M4):** Download the `*_aarch64.dmg` installer.
+            - **macOS (Intel):** Download the `*_x64.dmg` installer.
+              - First launch may show a Gatekeeper prompt: **Right-click → Open** (or allow in *System Settings → Privacy & Security*).
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}

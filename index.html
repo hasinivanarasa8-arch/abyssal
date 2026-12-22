@@ -1,0 +1,4861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abyssal — Blue Ocean Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+/* ==========================================================================
+   Abyssal — Premium 3D Blue Ocean Workspace Stylesheet
+   Palette strictly anchored in deep abyssal navy + luminous ice/cerulean blues
+   ========================================================================== */
+
+:root {
+  /* Abyssal ocean background scale */
+  --bg-abyss: #010612;
+  --bg-deep: #031026;
+  --bg-mid: #062148;
+  --bg-surface: #0b3a75;
+
+  /* Blue text palette matching reference image */
+  --text-bright: #e0f2fe;     /* luminous ice-blue headings */
+  --text-primary: #bae6fd;    /* crisp sky-blue primary text */
+  --text-secondary: #7dd3fc;  /* bright cerulean secondary */
+  --text-muted: #5aa3d6;      /* calm ocean blue muted copy */
+  --text-subtle: #3d7cb0;
+
+  /* Electric blue accents */
+  --accent: #38bdf8;
+  --accent-bright: #7dd3fc;
+  --accent-deep: #0284c7;
+  --accent-royal: #2563eb;
+  --glow-cyan: rgba(56, 189, 248, 0.42);
+  --glow-ice: rgba(186, 230, 253, 0.55);
+
+  /* Priority accents (harmonized inside cool ocean palette!) */
+  --prio-high: #93c5fd;
+  --prio-high-bg: rgba(37, 99, 235, 0.34);
+  --prio-high-border: rgba(147, 197, 253, 0.65);
+
+  --prio-med: #7dd3fc;
+  --prio-med-bg: rgba(14, 165, 233, 0.22);
+  --prio-med-border: rgba(125, 211, 252, 0.45);
+
+  --prio-low: #67e8f9;
+  --prio-low-bg: rgba(6, 182, 212, 0.14);
+  --prio-low-border: rgba(103, 232, 249, 0.32);
+
+  /* Glassmorphism */
+  --glass-bg: linear-gradient(145deg, rgba(11, 43, 88, 0.46) 0%, rgba(4, 17, 42, 0.58) 100%);
+  --glass-bg-strong: linear-gradient(155deg, rgba(10, 40, 86, 0.78) 0%, rgba(3, 14, 34, 0.88) 100%);
+  --glass-border: rgba(125, 211, 252, 0.28);
+  --glass-border-hover: rgba(186, 230, 253, 0.62);
+  --glass-shadow: 0 24px 60px rgba(0, 4, 14, 0.62), inset 0 1px 0 rgba(224, 242, 254, 0.22);
+
+  /* Typography */
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* Radii */
+  --r-xl: 28px;
+  --r-lg: 22px;
+  --r-md: 16px;
+  --r-sm: 12px;
+  --r-pill: 999px;
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg-abyss);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ==================== OCEAN BACKGROUND STAGE ==================== */
+
+.ocean-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse 110% 70% at 50% -10%, #0d4b8e 0%, #061d42 36%, #020b1e 72%, #010510 100%);
+}
+
+.ocean-photo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.7s var(--ease-spring);
+}
+
+.ocean-photo--tasks {
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(56, 189, 248, 0.28) 0%, transparent 65%),
+    radial-gradient(ellipse 40% 45% at 84% 30%, rgba(14, 165, 233, 0.22) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 15% 82%, rgba(30, 64, 175, 0.20) 0%, transparent 65%);
+}
+
+.ocean-photo--timer {
+  background:
+    radial-gradient(ellipse 85% 58% at 50% -5%, rgba(56, 189, 248, 0.30) 0%, transparent 68%),
+    radial-gradient(ellipse 70% 60% at 50% 105%, rgba(10, 42, 92, 0.45) 0%, transparent 65%);
+}
+
+.ocean-photo--speed {
+  background:
+    radial-gradient(ellipse 65% 45% at 50% 0%, rgba(37, 99, 235, 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, #031129 0%, #020a1b 55%, #010612 100%);
+}
+
+body[data-view="tasks"] .ocean-photo--tasks,
+body[data-view="timer"] .ocean-photo--timer,
+body[data-view="speed"] .ocean-photo--speed {
+  opacity: 1;
+}
+
+.ocean-gradient-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(2, 16, 42, 0.08) 0%, rgba(1, 8, 22, 0.28) 65%, rgba(1, 5, 14, 0.72) 100%);
+}
+
+.ocean-caustics {
+  position: absolute;
+  inset: -20%;
+  opacity: 0.22;
+  background:
+    conic-gradient(from 180deg at 50% 8%, transparent 0deg, rgba(125, 211, 252, 0.14) 22deg, transparent 42deg, rgba(56, 189, 248, 0.10) 68deg, transparent 96deg),
+    radial-gradient(circle at 50% 6%, rgba(186, 230, 253, 0.2), transparent 36%);
+  animation: causticDrift 18s ease-in-out infinite alternate;
+  transition: opacity 0.6s ease;
+}
+
+body[data-view="speed"] .ocean-caustics {
+  opacity: 0.06;
+}
+
+@keyframes causticDrift {
+  0% { transform: translateX(-2.5%) scale(1); }
+  100% { transform: translateX(2.5%) scale(1.04); }
+}
+
+#oceanCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ocean-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+body.has-webgl-ocean #oceanCanvas {
+  opacity: 0;
+}
+
+body.has-webgl-ocean .ocean-stage {
+  background:
+    radial-gradient(ellipse 48% 52% at 57% 34%, rgba(3, 47, 88, 0.50) 0%, rgba(2, 18, 39, 0.18) 58%, transparent 78%),
+    radial-gradient(ellipse 95% 70% at 50% 0%, #06162d 0%, #020817 52%, #01030b 100%);
+}
+
+body.has-webgl-ocean .ocean-photo--tasks {
+  background:
+    radial-gradient(ellipse 52% 55% at 57% 30%, rgba(0, 198, 255, 0.11) 0%, transparent 72%),
+    linear-gradient(180deg, rgba(1, 6, 18, 0.05) 0%, rgba(1, 3, 10, 0.35) 100%);
+}
+
+body.has-webgl-ocean .ocean-caustics {
+  opacity: 0.13;
+}
+
+body.has-webgl-ocean .ocean-vignette {
+  background: radial-gradient(ellipse 88% 86% at 50% 46%, transparent 47%, rgba(1, 4, 14, 0.56) 100%);
+}
+
+.ocean-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 85% 85% at 50% 45%, transparent 45%, rgba(1, 4, 14, 0.76) 100%);
+}
+
+/* ==================== TOP BAR & CORNER SWITCHER ==================== */
+
+.top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 28px;
+  pointer-events: none;
+}
+
+.brand,
+.corner-controls {
+  pointer-events: auto;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--text-bright);
+  padding: 8px 14px 8px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(5, 22, 52, 0.42);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s var(--ease-spring);
+}
+
+.brand:hover {
+  border-color: var(--glass-border-hover);
+  box-shadow: 0 10px 28px rgba(14, 165, 233, 0.22);
+  transform: translateY(-2px);
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--accent-bright);
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55));
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.brand-title {
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--text-bright);
+}
+
+.brand-sub {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.corner-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Visible corner quick-switch dock so To-Do, Timer & Speed are always one click away */
+.corner-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(145deg, rgba(10, 44, 92, 0.62), rgba(4, 18, 46, 0.76));
+  border: 1px solid rgba(125, 211, 252, 0.34);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 32px rgba(0, 6, 22, 0.55), inset 0 1px 0 rgba(224, 242, 254, 0.24);
+}
+
+.dock-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.24s var(--ease-spring);
+}
+
+.dock-pill svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.dock-pill:hover {
+  color: var(--text-bright);
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.dock-pill.is-active {
+  color: var(--text-bright);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.42), rgba(37, 99, 235, 0.48));
+  border-color: rgba(186, 230, 253, 0.62);
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(224, 242, 254, 0.35);
+}
+
+.live-timer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: rgba(8, 38, 84, 0.65);
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  backdrop-filter: blur(14px);
+  color: var(--text-bright);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.24);
+  transition: transform 0.22s var(--ease-spring), border-color 0.22s ease;
+}
+
+.live-timer-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--text-bright);
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-bright);
+  box-shadow: 0 0 10px var(--accent-bright);
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.75); }
+}
+
+/* ==================== SHARED GLASS & 3D TILT GLARE ==================== */
+
+.glass-surface {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: var(--glass-shadow);
+}
+
+.tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.tilt-item {
+  position: relative;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.card-glare,
+.btn-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 30%), rgba(186, 230, 253, 0.22), transparent 60%);
+  transition: opacity 0.28s ease;
+  z-index: 2;
+}
+
+.btn-glare {
+  background: radial-gradient(150px circle at var(--mx, 50%) var(--my, 50%), rgba(224, 242, 254, 0.38), transparent 65%);
+}
+
+.tilt-card.is-hovered .card-glare,
+.tilt-item.is-hovered .btn-glare {
+  opacity: 1;
+}
+
+/* Stacked rotated back-plates inspired by reference image */
+.stack-plate {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-xl);
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  background: linear-gradient(145deg, rgba(12, 52, 108, 0.24), rgba(3, 14, 34, 0.34));
+  pointer-events: none;
+  transition: transform 0.45s var(--ease-spring), border-color 0.35s ease;
+}
+
+.stack-plate--back-1 {
+  transform: rotate(-2.8deg) translate(-10px, 12px);
+  border-color: rgba(125, 211, 252, 0.36);
+  background: linear-gradient(145deg, rgba(16, 68, 138, 0.32), rgba(3, 14, 34, 0.4));
+}
+
+.stack-plate--back-2 {
+  transform: rotate(2.4deg) translate(11px, 10px);
+  border-color: rgba(56, 189, 248, 0.28);
+  background: linear-gradient(145deg, rgba(12, 54, 118, 0.26), rgba(3, 14, 34, 0.34));
+}
+
+.tilt-card.is-hovered .stack-plate--back-1 {
+  transform: rotate(-3.4deg) translate(-12px, 14px);
+  border-color: rgba(186, 230, 253, 0.4);
+}
+
+.tilt-card.is-hovered .stack-plate--back-2 {
+  transform: rotate(3.1deg) translate(13px, 12px);
+  border-color: rgba(125, 211, 252, 0.32);
+}
+
+.stack-plate--subtle {
+  border-radius: var(--r-lg);
+  transform: rotate(-0.8deg) translate(-3px, 6px);
+  border-color: rgba(125, 211, 252, 0.14);
+}
+
+/* ==================== DIALOGS ==================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(1, 6, 18, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fadeIn 0.22s ease;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--accent-bright);
+  opacity: 0.86;
+}
+
+.dialog-header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  background: rgba(14, 52, 108, 0.42);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  transition: all 0.22s ease;
+}
+
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.icon-btn:hover {
+  background: rgba(56, 189, 248, 0.26);
+  border-color: var(--text-bright);
+  color: var(--text-bright);
+  transform: rotate(90deg);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ==================== MAIN LAYOUT & VIEW TRANSITIONS ==================== */
+
+.main-shell {
+  position: relative;
+  z-index: 10;
+  min-height: 100vh;
+  padding: 96px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.view {
+  width: 100%;
+  max-width: 980px;
+}
+
+@media (min-width: 1320px) {
+  body[data-view="tasks"] .main-shell {
+    align-items: flex-start;
+    padding-left: clamp(32px, 4vw, 72px);
+  }
+
+  body[data-view="tasks"] .view--tasks {
+    max-width: 860px;
+  }
+
+  body[data-view="tasks"] .tasks-hero {
+    text-align: left;
+    padding-left: 26px;
+  }
+}
+
+/* ==================== VIEW 1: TO-DO LIST ==================== */
+
+.tasks-hero {
+  text-align: center;
+  margin-bottom: 34px;
+}
+
+.hero-kicker {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  color: var(--accent-bright);
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+}
+
+.hero-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 6vw, 4.7rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  background: linear-gradient(180deg, #e0f2fe 0%, #93c5fd 48%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 12px 32px rgba(14, 165, 233, 0.32));
+}
+
+.hero-subtitle {
+  margin: 12px auto 0;
+  max-width: 520px;
+  font-size: 0.96rem;
+  color: var(--text-secondary);
+  opacity: 0.88;
+}
+
+/* Stacked 3-column metrics card matching reference */
+.metrics-stack {
+  margin: 0 auto 28px;
+  max-width: 820px;
+}
+
+.metrics-card {
+  position: relative;
+  border-radius: var(--r-xl);
+  padding: 28px 34px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  align-items: center;
+  gap: 20px;
+  overflow: hidden;
+  border-color: rgba(186, 230, 253, 0.42);
+  background: linear-gradient(145deg, rgba(16, 62, 126, 0.42) 0%, rgba(4, 19, 46, 0.62) 100%);
+  box-shadow: 0 28px 65px rgba(0, 6, 20, 0.65), 0 0 40px rgba(14, 165, 233, 0.14), inset 0 1px 0 rgba(224, 242, 254, 0.34);
+  transition: border-color 0.28s ease;
+}
+
+.metrics-stack.is-hovered .metrics-card {
+  border-color: rgba(224, 242, 254, 0.68);
+}
+
+.metric-item {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metric-num {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 2.85rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #e0f2fe 0%, #93c5fd 58%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.36));
+  line-height: 1.05;
+}
+
+.metric-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.metric-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.metric-divider {
+  width: 1px;
+  height: 56px;
+  background: linear-gradient(180deg, transparent, rgba(125, 211, 252, 0.4), transparent);
+}
+
+/* Composer */
+.composer-wrap {
+  margin-bottom: 20px;
+}
+
+.composer-card {
+  position: relative;
+  border-radius: var(--r-lg);
+  padding: 20px 22px;
+  overflow: hidden;
+  border-color: rgba(125, 211, 252, 0.32);
+  transition: border-color 0.25s ease;
+}
+
+.composer-wrap.is-hovered .composer-card {
+  border-color: rgba(186, 230, 253, 0.56);
+}
+
+.composer-main-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.composer-meta-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-group--grow {
+  flex: 1;
+  min-width: 180px;
+}
+
+.field-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  opacity: 0.88;
+}
+
+.field-input {
+  background: rgba(2, 14, 34, 0.62);
+  border: 1px solid rgba(125, 211, 252, 0.26);
+  border-radius: var(--r-sm);
+  padding: 11px 14px;
+  color: var(--text-bright);
+  outline: none;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+  color-scheme: dark;
+}
+
+.field-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.field-input:focus {
+  border-color: var(--accent-bright);
+  background: rgba(4, 22, 52, 0.78);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+
+.field-input--title {
+  flex: 1;
+  font-size: 1rem;
+  padding: 13px 16px;
+}
+
+.field-input--compact {
+  padding: 8px 11px;
+  font-size: 0.84rem;
+}
+
+.deadline-inputs {
+  display: flex;
+  gap: 8px;
+}
+
+.priority-pills {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: rgba(2, 14, 34, 0.62);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  gap: 3px;
+}
+
+.priority-pill {
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: all 0.2s ease;
+}
+
+.priority-pill:hover {
+  color: var(--text-bright);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.priority-pill.is-selected[data-priority="high"] {
+  background: var(--prio-high-bg);
+  border-color: var(--prio-high-border);
+  color: var(--text-bright);
+  box-shadow: 0 0 14px rgba(59, 130, 246, 0.35);
+}
+
+.priority-pill.is-selected[data-priority="medium"] {
+  background: var(--prio-med-bg);
+  border-color: var(--prio-med-border);
+  color: var(--text-bright);
+}
+
+.priority-pill.is-selected[data-priority="low"] {
+  background: var(--prio-low-bg);
+  border-color: var(--prio-low-border);
+  color: var(--text-primary);
+}
+
+/* Primary & Ghost Buttons */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(186, 230, 253, 0.62);
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  color: var(--text-bright);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 10px 28px rgba(2, 132, 199, 0.38), inset 0 1px 0 rgba(224, 242, 254, 0.42);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+  white-space: nowrap;
+}
+
+.btn-primary svg {
+  width: 17px;
+  height: 17px;
+}
+
+.btn-primary:hover {
+  border-color: #e0f2fe;
+  box-shadow: 0 14px 36px rgba(14, 165, 233, 0.56), inset 0 1px 0 rgba(224, 242, 254, 0.6);
+}
+
+.btn-ghost {
+  padding: 9px 15px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  background: rgba(8, 34, 74, 0.35);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-ghost--sm {
+  padding: 7px 12px;
+  font-size: 0.78rem;
+}
+
+.btn-ghost:hover {
+  color: var(--text-bright);
+  border-color: rgba(186, 230, 253, 0.55);
+  background: rgba(14, 62, 128, 0.48);
+}
+
+/* Filter & Sort Toolbar */
+.toolbar {
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.filter-tab {
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.filter-tab:hover {
+  color: var(--text-bright);
+  background: rgba(56, 189, 248, 0.10);
+}
+
+.filter-tab.is-active {
+  color: var(--text-bright);
+  background: rgba(14, 165, 233, 0.24);
+  border-color: rgba(125, 211, 252, 0.44);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+}
+
+.toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-box svg {
+  position: absolute;
+  left: 10px;
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-box input {
+  width: 170px;
+  padding: 7px 10px 7px 30px;
+  border-radius: 10px;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  background: rgba(2, 14, 34, 0.54);
+  font-size: 0.8rem;
+  color: var(--text-bright);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.search-box input::placeholder {
+  color: var(--text-subtle);
+}
+
+.search-box input:focus {
+  width: 210px;
+  border-color: var(--accent-bright);
+}
+
+.sort-select {
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  background: rgba(2, 14, 34, 0.65);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  outline: none;
+  cursor: pointer;
+}
+
+.sort-select option {
+  background: #04132b;
+  color: var(--text-bright);
+}
+
+/* Task List Items */
+.task-list {
+  display: grid;
+  gap: 14px;
+}
+
+.task-item {
+  position: relative;
+  border-radius: var(--r-md);
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 15px;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(10, 42, 86, 0.46) 0%, rgba(3, 15, 38, 0.62) 100%);
+  border: 1px solid rgba(125, 211, 252, 0.24);
+  box-shadow: 0 14px 34px rgba(0, 4, 16, 0.46), inset 0 1px 0 rgba(224, 242, 254, 0.14);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: border-color 0.24s ease, box-shadow 0.24s ease, opacity 0.24s ease;
+}
+
+.task-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+  opacity: 0.72;
+}
+
+.task-item[data-priority="high"]::before {
+  background: linear-gradient(180deg, #e0f2fe, #3b82f6);
+  box-shadow: 0 0 14px rgba(96, 165, 250, 0.75);
+  opacity: 1;
+}
+
+.task-item[data-priority="low"]::before {
+  background: #38bdf8;
+  opacity: 0.4;
+}
+
+.task-item.is-hovered {
+  border-color: rgba(186, 230, 253, 0.64);
+  box-shadow: 0 22px 46px rgba(0, 6, 22, 0.62), 0 0 26px rgba(56, 189, 248, 0.2), inset 0 1px 0 rgba(224, 242, 254, 0.28);
+}
+
+.task-item.is-completed {
+  opacity: 0.62;
+}
+
+.task-item.is-completed .task-title {
+  text-decoration: line-through;
+  text-decoration-color: rgba(125, 211, 252, 0.55);
+  color: var(--text-muted);
+}
+
+.task-check {
+  position: relative;
+  z-index: 3;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1.6px solid rgba(125, 211, 252, 0.55);
+  background: rgba(2, 16, 40, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: transparent;
+  transition: all 0.22s var(--ease-spring);
+}
+
+.task-check svg {
+  width: 14px;
+  height: 14px;
+}
+
+.task-check:hover {
+  border-color: var(--text-bright);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+  transform: scale(1.08);
+}
+
+.task-item.is-completed .task-check {
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+  border-color: #bae6fd;
+  color: #e0f2fe;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.48);
+}
+
+.task-content {
+  position: relative;
+  z-index: 3;
+  min-width: 0;
+}
+
+.task-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.task-title {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text-bright);
+  word-break: break-word;
+}
+
+.task-note {
+  margin: 0 0 7px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.task-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  font-size: 0.71rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border: 1px solid transparent;
+}
+
+.badge--high {
+  background: var(--prio-high-bg);
+  border-color: var(--prio-high-border);
+  color: #e0f2fe;
+}
+
+.badge--medium {
+  background: var(--prio-med-bg);
+  border-color: var(--prio-med-border);
+  color: #bae6fd;
+}
+
+.badge--low {
+  background: var(--prio-low-bg);
+  border-color: var(--prio-low-border);
+  color: #7dd3fc;
+}
+
+.badge--deadline {
+  background: rgba(6, 26, 62, 0.65);
+  border-color: rgba(125, 211, 252, 0.24);
+  color: var(--text-secondary);
+}
+
+.badge--deadline svg {
+  width: 12px;
+  height: 12px;
+}
+
+.badge--overdue {
+  background: rgba(30, 64, 175, 0.48);
+  border-color: rgba(186, 230, 253, 0.65);
+  color: #e0f2fe;
+  box-shadow: 0 0 12px rgba(59, 130, 246, 0.35);
+}
+
+.badge--today {
+  background: rgba(14, 165, 233, 0.26);
+  border-color: rgba(125, 211, 252, 0.52);
+  color: #e0f2fe;
+}
+
+.task-actions {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+
+.task-action-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(125, 211, 252, 0.2);
+  background: rgba(6, 26, 60, 0.45);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  transition: all 0.2s ease;
+}
+
+.task-action-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.task-action-btn:hover {
+  color: var(--text-bright);
+  border-color: rgba(186, 230, 253, 0.58);
+  background: rgba(14, 165, 233, 0.24);
+  transform: translateY(-2px);
+}
+
+/* Empty State */
+.empty-state {
+  margin-top: 12px;
+  border-radius: var(--r-lg);
+  padding: 52px 24px;
+  text-align: center;
+}
+
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  color: var(--accent-bright);
+  opacity: 0.78;
+}
+
+.empty-state h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--text-bright);
+}
+
+.empty-state p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+/* Edit Modal */
+.edit-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 80;
+  width: min(500px, calc(100vw - 32px));
+  padding: 26px;
+  border-radius: var(--r-xl);
+  background: var(--glass-bg-strong);
+  border-color: rgba(125, 211, 252, 0.44);
+  animation: popModalCenter 0.26s var(--ease-spring);
+}
+
+@keyframes popModalCenter {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.95); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.edit-form {
+  display: grid;
+  gap: 14px;
+}
+
+.edit-row {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 0.9fr;
+  gap: 10px;
+}
+
+.edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* ==================== VIEW 2: TIMER & STOPWATCH (Whale Abyss Theme) ==================== */
+
+.view--timer {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.timer-header {
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+.hero-title--timer {
+  font-size: clamp(2.1rem, 4.4vw, 3.2rem);
+}
+
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--r-pill);
+  margin-bottom: 20px;
+}
+
+.mode-btn {
+  padding: 8px 22px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: all 0.24s var(--ease-spring);
+}
+
+.mode-btn:hover {
+  color: var(--text-bright);
+}
+
+.mode-btn.is-active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.38), rgba(37, 99, 235, 0.42));
+  border-color: rgba(186, 230, 253, 0.52);
+  color: var(--text-bright);
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.28);
+}
+
+.sound-toggle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  background: rgba(6, 26, 62, 0.4);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  margin-left: 4px;
+  transition: all 0.2s ease;
+}
+
+.sound-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sound-toggle:hover {
+  color: var(--text-bright);
+  border-color: rgba(186, 230, 253, 0.56);
+}
+
+.chrono-stack {
+  width: 100%;
+  max-width: 500px;
+}
+
+.chrono-card {
+  position: relative;
+  border-radius: var(--r-xl);
+  padding: 26px 26px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  border-color: rgba(186, 230, 253, 0.44);
+  /* Crystalline translucent glass so BOTH whales shine clearly in the background! */
+  background: linear-gradient(155deg, rgba(12, 48, 102, 0.22) 0%, rgba(3, 15, 38, 0.34) 100%);
+  backdrop-filter: blur(8px) saturate(135%);
+  -webkit-backdrop-filter: blur(8px) saturate(135%);
+  box-shadow: 0 28px 70px rgba(0, 6, 20, 0.50), 0 0 42px rgba(14, 165, 233, 0.16), inset 0 1px 0 rgba(224, 242, 254, 0.38);
+  transition: border-color 0.28s ease;
+}
+
+.chrono-stack.is-hovered .chrono-card {
+  border-color: rgba(224, 242, 254, 0.72);
+}
+
+.chrono-ring-wrap {
+  position: relative;
+  z-index: 3;
+  width: min(232px, 66vw);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+}
+
+.chrono-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.35));
+}
+
+.chrono-ring-track {
+  fill: none;
+  stroke: rgba(125, 211, 252, 0.14);
+  stroke-width: 7;
+}
+
+.chrono-ring-progress {
+  fill: none;
+  stroke: url(#oceanRingGrad);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 766.55;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.18s linear;
+}
+
+.chrono-readout-wrap {
+  position: relative;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.chrono-status {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: var(--accent-bright);
+  opacity: 0.9;
+}
+
+.chrono-digits {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 5.2vw, 3.15rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #e0f2fe 0%, #93c5fd 55%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.48));
+  line-height: 1;
+}
+
+.chrono-digits.is-stopwatch {
+  font-size: clamp(2.05rem, 5.2vw, 2.9rem);
+}
+
+.chrono-sub {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  opacity: 0.85;
+}
+
+.chrono-card.is-complete .chrono-digits {
+  animation: glowPulse 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes glowPulse {
+  from { text-shadow: 0 0 24px rgba(56, 189, 248, 0.5); }
+  to { text-shadow: 0 0 54px rgba(224, 242, 254, 0.95); }
+}
+
+.timer-controls-panel {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.duration-inputs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dur-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.dur-box input {
+  width: 62px;
+  text-align: center;
+  padding: 8px 6px;
+  border-radius: 11px;
+  border: 1px solid rgba(125, 211, 252, 0.3);
+  background: rgba(2, 14, 34, 0.58);
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dur-box input:focus {
+  border-color: var(--accent-bright);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+
+.dur-box span {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.dur-sep {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--accent-bright);
+  margin-bottom: 14px;
+  opacity: 0.7;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.preset-chip {
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  background: rgba(6, 26, 62, 0.44);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.preset-chip:hover {
+  color: var(--text-bright);
+  border-color: rgba(186, 230, 253, 0.62);
+  background: rgba(14, 165, 233, 0.22);
+  transform: translateY(-2px);
+}
+
+.preset-chip.is-selected {
+  border-color: rgba(186, 230, 253, 0.7);
+  background: rgba(14, 165, 233, 0.30);
+  color: var(--text-bright);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+}
+
+/* Primary Start & Stop Buttons — prominent 3D cursor hover glow */
+.chrono-actions {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.btn-chrono {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 122px;
+  padding: 13px 24px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border: 1px solid rgba(125, 211, 252, 0.38);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
+}
+
+.btn-chrono svg {
+  width: 16px;
+  height: 16px;
+}
+
+.btn-chrono--start {
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  border-color: rgba(186, 230, 253, 0.72);
+  color: #e0f2fe;
+  box-shadow: 0 12px 32px rgba(14, 165, 233, 0.42), inset 0 1px 0 rgba(224, 242, 254, 0.5);
+}
+
+.btn-chrono--start:hover {
+  border-color: #e0f2fe;
+  box-shadow: 0 18px 44px rgba(56, 189, 248, 0.65), 0 0 28px rgba(125, 211, 252, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.btn-chrono--stop {
+  background: linear-gradient(135deg, rgba(23, 62, 132, 0.85) 0%, rgba(9, 28, 72, 0.92) 100%);
+  border-color: rgba(147, 197, 253, 0.52);
+  color: #bae6fd;
+  box-shadow: 0 12px 30px rgba(0, 8, 28, 0.52), inset 0 1px 0 rgba(186, 230, 253, 0.28);
+}
+
+.btn-chrono--stop:hover {
+  border-color: #e0f2fe;
+  color: #e0f2fe;
+  background: linear-gradient(135deg, rgba(30, 78, 164, 0.92) 0%, rgba(12, 38, 92, 0.96) 100%);
+  box-shadow: 0 18px 42px rgba(0, 12, 38, 0.68), 0 0 26px rgba(96, 165, 250, 0.38);
+}
+
+.btn-chrono--lap,
+.btn-chrono--reset {
+  min-width: 102px;
+  padding: 13px 18px;
+  background: rgba(6, 28, 66, 0.48);
+  border-color: rgba(125, 211, 252, 0.26);
+  color: var(--text-secondary);
+}
+
+.btn-chrono--lap:hover,
+.btn-chrono--reset:hover {
+  border-color: rgba(186, 230, 253, 0.62);
+  color: var(--text-bright);
+  background: rgba(14, 62, 128, 0.56);
+  box-shadow: 0 14px 32px rgba(0, 8, 28, 0.52), 0 0 20px rgba(56, 189, 248, 0.25);
+}
+
+.btn-chrono:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: saturate(0.5);
+}
+
+/* Laps panel */
+.laps-panel {
+  width: 100%;
+  max-width: 560px;
+  margin-top: 20px;
+  border-radius: var(--r-lg);
+  padding: 16px 20px;
+  background: linear-gradient(145deg, rgba(8, 34, 74, 0.42), rgba(3, 14, 34, 0.56));
+}
+
+.laps-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.laps-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  display: grid;
+  gap: 6px;
+}
+
+.lap-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(4, 20, 48, 0.55);
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+}
+
+.lap-index {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.lap-delta {
+  color: var(--accent-bright);
+}
+
+.lap-total {
+  color: var(--text-bright);
+  font-weight: 600;
+}
+
+/* ==================== VIEW 3: NETWORK SPEED (Normal, clean, fast.com-inspired, same blue theme) ==================== */
+
+.view--speed {
+  max-width: 680px;
+  min-height: calc(100vh - 180px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.speed-clean {
+  width: 100%;
+  text-align: center;
+  padding: 20px 16px;
+}
+
+.speed-kicker {
+  margin: 0 0 18px;
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: -0.01em;
+}
+
+.speed-hero-row {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.speed-number {
+  font-family: var(--font-display);
+  font-size: clamp(5rem, 16vw, 9.5rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-bright);
+  transition: color 0.3s ease;
+}
+
+.speed-number.is-testing {
+  color: var(--accent-bright);
+}
+
+.speed-unit-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-bottom: 14px;
+  gap: 4px;
+}
+
+.speed-unit {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.speed-phase {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.speed-progress-track {
+  width: min(360px, 82vw);
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(125, 211, 252, 0.14);
+  margin: 0 auto 28px;
+  overflow: hidden;
+}
+
+.speed-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0ea5e9, #93c5fd);
+  transition: width 0.25s ease;
+}
+
+.speed-action-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.speed-refresh-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(125, 211, 252, 0.48);
+  background: rgba(7, 30, 68, 0.52);
+  color: var(--text-bright);
+  display: grid;
+  place-items: center;
+  transition: border-color 0.22s ease, background 0.22s ease, transform 0.22s ease;
+}
+
+.speed-refresh-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+.speed-refresh-btn:hover {
+  border-color: var(--text-bright);
+  background: rgba(14, 116, 198, 0.34);
+  transform: scale(1.06);
+}
+
+.speed-refresh-btn .speed-icon-stop {
+  display: none;
+}
+
+.speed-refresh-btn.is-testing .speed-icon-refresh {
+  display: none;
+}
+
+.speed-refresh-btn.is-testing .speed-icon-stop {
+  display: block;
+}
+
+.speed-action-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.speed-error {
+  margin: 8px auto 16px;
+  max-width: 440px;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgba(147, 197, 253, 0.4);
+  background: rgba(15, 42, 92, 0.55);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+}
+
+.speed-more-btn {
+  padding: 9px 20px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(125, 211, 252, 0.3);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.speed-more-btn:hover {
+  border-color: rgba(186, 230, 253, 0.65);
+  color: var(--text-bright);
+  background: rgba(14, 62, 128, 0.28);
+}
+
+.speed-details {
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(125, 211, 252, 0.16);
+}
+
+.speed-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.speed-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.speed-detail-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.speed-detail-value {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.speed-meta-line {
+  font-size: 0.78rem;
+  color: var(--text-subtle);
+}
+
+/* ==================== TOASTS ==================== */
+
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 11px 16px;
+  border-radius: var(--r-sm);
+  background: rgba(6, 28, 66, 0.88);
+  border: 1px solid rgba(125, 211, 252, 0.44);
+  backdrop-filter: blur(14px);
+  color: var(--text-bright);
+  font-size: 0.84rem;
+  font-weight: 500;
+  box-shadow: 0 12px 30px rgba(0, 4, 16, 0.6);
+  animation: toastIn 0.28s var(--ease-spring);
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ==================== RESPONSIVE ==================== */
+
+@media (max-width: 760px) {
+  .top-bar {
+    padding: 12px 12px;
+    gap: 8px;
+  }
+
+  .brand-text {
+    display: none;
+  }
+
+  .dock-pill {
+    padding: 6px 10px;
+    font-size: 0.74rem;
+  }
+
+  .main-shell {
+    padding: 84px 14px 52px;
+  }
+
+  .metrics-card {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 22px 20px;
+  }
+
+  .metric-divider {
+    width: 60%;
+    height: 1px;
+    margin: 0 auto;
+    background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.35), transparent);
+  }
+
+  .composer-main-row {
+    flex-direction: column;
+  }
+
+  .edit-row {
+    grid-template-columns: 1fr;
+  }
+
+  .search-box input,
+  .search-box input:focus {
+    width: 140px;
+  }
+
+  .task-item {
+    grid-template-columns: auto 1fr;
+  }
+
+  .task-actions {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+
+  .speed-detail-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .speed-hero-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .speed-unit-col {
+    align-items: center;
+    padding-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ocean-caustics,
+  .pulse-dot,
+  .chrono-card.is-complete .chrono-digits {
+    animation: none;
+  }
+}
+
+  </style>
+</head>
+<body data-view="tasks">
+  <!-- Background layers -->
+  <div class="ocean-stage" aria-hidden="true">
+    <div class="ocean-photo ocean-photo--tasks"></div>
+    <div class="ocean-photo ocean-photo--timer"></div>
+    <div class="ocean-photo ocean-photo--speed"></div>
+    <div class="ocean-gradient-overlay"></div>
+    <div class="ocean-caustics"></div>
+    <canvas id="oceanCanvas"></canvas>
+    <div class="ocean-vignette"></div>
+  </div>
+
+  <!-- Minimal top bar with brand and quick view navigation -->
+  <header class="top-bar">
+    <a href="#tasks" class="brand" id="brandLink" aria-label="Go to To-Do List">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.4" opacity="0.55" />
+          <path d="M5.5 15.5c2.2-2.6 4.4-2.6 6.6 0s4.4 2.6 6.6 0c1.4-1.6 2.8-2.2 3.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M8 11.2c1.6-1.8 3.2-1.8 4.8 0s3.2 1.8 4.8 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.7" />
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-title">ABYSSAL</span>
+        <span class="brand-sub" id="activeViewLabel">To-Do List</span>
+      </span>
+    </a>
+
+    <div class="corner-controls">
+      <div class="live-timer-chip" id="liveTimerChip" hidden title="Timer running — click to view">
+        <span class="pulse-dot"></span>
+        <span id="liveTimerChipText">00:00</span>
+      </div>
+      <nav class="corner-dock" aria-label="Quick view switcher">
+        <button type="button" class="dock-pill is-active" data-nav="tasks" title="To-Do List">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M4 6l1.3 1.3L7.5 5M4 12l1.3 1.3L7.5 11M4 18l1.3 1.3L7.5 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>To-Do</span>
+        </button>
+        <button type="button" class="dock-pill" data-nav="timer" title="Timer &amp; Stopwatch">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="13.5" r="7.5" stroke="currentColor" stroke-width="1.8" />
+            <path d="M12 9.5v4l2.8 1.8M9.5 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Timer</span>
+        </button>
+        <button type="button" class="dock-pill" data-nav="speed" title="Network Speed Checker">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4.5 16.5a8.5 8.5 0 1 1 15 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M12 13.5l4-4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            <circle cx="12" cy="13.5" r="1.4" fill="currentColor" />
+          </svg>
+          <span>Speed</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main-shell">
+    <!-- ==================== VIEW 1: TO-DO LIST ==================== -->
+    <section class="view view--tasks is-active" id="view-tasks" aria-label="To-Do List">
+      <div class="tasks-hero">
+        <p class="hero-kicker">BLUE OCEAN WORKSPACE</p>
+        <h1 class="hero-title">My Tasks</h1>
+      </div>
+
+      <!-- Stacked 3D Reference-Inspired Metrics Card -->
+      <div class="metrics-stack tilt-card" data-tilt-strength="8">
+        <div class="stack-plate stack-plate--back-1" aria-hidden="true"></div>
+        <div class="stack-plate stack-plate--back-2" aria-hidden="true"></div>
+        <div class="metrics-card glass-surface">
+          <span class="card-glare" aria-hidden="true"></span>
+          <div class="metric-item">
+            <span class="metric-num" id="statActive">00</span>
+            <span class="metric-label">Active Tasks</span>
+            <span class="metric-meta" id="statOverdueMeta">All on track</span>
+          </div>
+          <div class="metric-divider" aria-hidden="true"></div>
+          <div class="metric-item">
+            <span class="metric-num" id="statHigh">00</span>
+            <span class="metric-label">High Priority</span>
+            <span class="metric-meta" id="statDueTodayMeta">0 due today</span>
+          </div>
+          <div class="metric-divider" aria-hidden="true"></div>
+          <div class="metric-item">
+            <span class="metric-num" id="statDone">00</span>
+            <span class="metric-label">Completed</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Composer Card -->
+      <div class="composer-wrap tilt-card" data-tilt-strength="5">
+        <div class="stack-plate stack-plate--subtle" aria-hidden="true"></div>
+        <form class="composer-card glass-surface" id="taskForm" autocomplete="off">
+          <span class="card-glare" aria-hidden="true"></span>
+          <div class="composer-main-row">
+            <input
+              type="text"
+              id="taskTitleInput"
+              class="field-input field-input--title"
+              placeholder="Add a new task..."
+              maxlength="160"
+              required
+            />
+            <button type="submit" class="btn-primary tilt-item" id="taskSubmitBtn">
+              <span class="btn-glare" aria-hidden="true"></span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span>Add Task</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Filter & Sort Bar -->
+      <div class="toolbar glass-surface">
+        <div class="filter-tabs" role="tablist" aria-label="Filter tasks">
+          <button type="button" class="filter-tab is-active" data-filter="all">All</button>
+          <button type="button" class="filter-tab" data-filter="active">Active</button>
+          <button type="button" class="filter-tab" data-filter="high">High</button>
+          <button type="button" class="filter-tab" data-filter="today">Today</button>
+          <button type="button" class="filter-tab" data-filter="overdue">Overdue</button>
+          <button type="button" class="filter-tab" data-filter="completed">Done</button>
+        </div>
+
+        <div class="toolbar-right">
+          <div class="search-box">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6" />
+              <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <input type="search" id="taskSearchInput" placeholder="Search tasks..." aria-label="Search tasks" />
+          </div>
+
+          <select id="taskSortSelect" class="sort-select" aria-label="Sort tasks">
+            <option value="priority">Sort: Priority</option>
+            <option value="deadline">Sort: Deadline</option>
+            <option value="newest">Sort: Newest</option>
+            <option value="title">Sort: A–Z</option>
+          </select>
+
+          <button type="button" class="btn-ghost btn-ghost--sm" id="clearCompletedBtn">Clear Done</button>
+        </div>
+      </div>
+
+      <!-- Task List -->
+      <div class="task-list" id="taskList" aria-live="polite"></div>
+
+      <!-- Empty State -->
+      <div class="empty-state glass-surface" id="taskEmptyState" hidden>
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="1.5" opacity="0.4" />
+            <path d="M12 25.5c3-3.5 6-3.5 9 0s6 3.5 9 0c2-2.2 4-3 6-2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M16 19c2-2.4 4-2.4 6 0s4 2.4 6 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+          </svg>
+        </div>
+        <h3 id="emptyStateTitle">Calm waters ahead</h3>
+        <p id="emptyStateDesc">Add your first task above.</p>
+      </div>
+    </section>
+
+    <!-- Edit Task Modal -->
+    <div class="modal-backdrop" id="editModalBackdrop" hidden></div>
+    <div class="edit-modal glass-surface" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" hidden>
+      <div class="dialog-header">
+        <div>
+          <p class="eyebrow">UPDATE TASK</p>
+          <h2 id="editModalTitle">Edit Details</h2>
+        </div>
+        <button type="button" class="icon-btn" id="editModalCloseBtn" aria-label="Close edit dialog">
+          <svg viewBox="0 0 20 20" fill="none">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <form id="editTaskForm" class="edit-form">
+        <input type="hidden" id="editTaskId" />
+        <label class="field-group">
+          <span class="field-label">Task</span>
+          <input type="text" id="editTaskTitle" class="field-input" maxlength="160" required />
+        </label>
+        <div class="edit-row">
+          <label class="field-group">
+            <span class="field-label">Priority</span>
+            <select id="editTaskPriority" class="field-input">
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </label>
+          <label class="field-group">
+            <span class="field-label">Deadline Date</span>
+            <input type="date" id="editTaskDate" class="field-input" />
+          </label>
+          <label class="field-group">
+            <span class="field-label">Time</span>
+            <input type="time" id="editTaskTime" class="field-input" />
+          </label>
+        </div>
+        <label class="field-group">
+          <span class="field-label">Notes</span>
+          <input type="text" id="editTaskNote" class="field-input" maxlength="200" placeholder="Optional detail..." />
+        </label>
+        <div class="edit-actions">
+          <button type="button" class="btn-ghost" id="editCancelBtn">Cancel</button>
+          <button type="submit" class="btn-primary tilt-item">
+            <span class="btn-glare" aria-hidden="true"></span>
+            <span>Save Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ==================== VIEW 2: TIMER & STOPWATCH (with 2 swimming whales in BG) ==================== -->
+    <section class="view view--timer" id="view-timer" aria-label="Timer and Stopwatch" hidden>
+      <div class="timer-header">
+        <p class="hero-kicker">DEEP FOCUS CHRONOMETER</p>
+        <h1 class="hero-title hero-title--timer" id="timerViewTitle">Timer</h1>
+      </div>
+
+      <!-- Mode switch pill -->
+      <div class="mode-switch glass-surface" role="tablist" aria-label="Chronometer mode">
+        <button type="button" class="mode-btn is-active" data-timer-mode="timer" role="tab" aria-selected="true">Timer</button>
+        <button type="button" class="mode-btn" data-timer-mode="stopwatch" role="tab" aria-selected="false">Stopwatch</button>
+        <button type="button" class="sound-toggle" id="soundToggleBtn" title="Toggle completion chime" aria-pressed="true">
+          <svg id="soundOnIcon" viewBox="0 0 20 20" fill="none">
+            <path d="M9.5 4.5L5.8 7.6H3.2v4.8h2.6l3.7 3.1V4.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+            <path d="M13 7.2a4 4 0 0 1 0 5.6M15.4 5a7 7 0 0 1 0 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+          <svg id="soundOffIcon" viewBox="0 0 20 20" fill="none" hidden>
+            <path d="M9.5 4.5L5.8 7.6H3.2v4.8h2.6l3.7 3.1V4.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+            <path d="M13 7.5l4 5M17 7.5l-4 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Main 3D Glass Chronometer Stage -->
+      <div class="chrono-stack tilt-card" data-tilt-strength="7">
+        <div class="stack-plate stack-plate--back-1" aria-hidden="true"></div>
+        <div class="stack-plate stack-plate--back-2" aria-hidden="true"></div>
+        <div class="chrono-card glass-surface">
+          <span class="card-glare" aria-hidden="true"></span>
+
+          <div class="chrono-ring-wrap">
+            <svg class="chrono-ring" viewBox="0 0 280 280" aria-hidden="true">
+              <defs>
+                <linearGradient id="oceanRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#bae6fd" />
+                  <stop offset="50%" stop-color="#38bdf8" />
+                  <stop offset="100%" stop-color="#2563eb" />
+                </linearGradient>
+              </defs>
+              <circle class="chrono-ring-track" cx="140" cy="140" r="122" />
+              <circle class="chrono-ring-progress" id="chronoRingProgress" cx="140" cy="140" r="122" />
+            </svg>
+            <div class="chrono-readout-wrap">
+              <div class="chrono-status" id="chronoStatus">READY</div>
+              <div class="chrono-digits" id="chronoDisplay">05:00</div>
+              <div class="chrono-sub" id="chronoSub">Set duration or pick a preset</div>
+            </div>
+          </div>
+
+          <!-- Timer duration inputs & presets -->
+          <div class="timer-controls-panel" id="timerConfigPanel">
+            <div class="duration-inputs" aria-label="Custom timer duration">
+              <label class="dur-box">
+                <input type="number" id="durHours" min="0" max="23" value="0" aria-label="Hours" />
+                <span>HR</span>
+              </label>
+              <span class="dur-sep">:</span>
+              <label class="dur-box">
+                <input type="number" id="durMinutes" min="0" max="59" value="5" aria-label="Minutes" />
+                <span>MIN</span>
+              </label>
+              <span class="dur-sep">:</span>
+              <label class="dur-box">
+                <input type="number" id="durSeconds" min="0" max="59" value="0" aria-label="Seconds" />
+                <span>SEC</span>
+              </label>
+            </div>
+
+            <div class="preset-row">
+              <button type="button" class="preset-chip" data-preset="60">1m</button>
+              <button type="button" class="preset-chip is-selected" data-preset="300">5m</button>
+              <button type="button" class="preset-chip" data-preset="600">10m</button>
+              <button type="button" class="preset-chip" data-preset="900">15m</button>
+              <button type="button" class="preset-chip" data-preset="1500">25m</button>
+              <button type="button" class="preset-chip" data-preset="2700">45m</button>
+              <button type="button" class="preset-chip" data-preset="3600">1h</button>
+            </div>
+          </div>
+
+          <!-- Primary Start & Stop 3D Hover Buttons -->
+          <div class="chrono-actions">
+            <button type="button" class="btn-chrono btn-chrono--start tilt-item" id="chronoStartBtn">
+              <span class="btn-glare" aria-hidden="true"></span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M6.5 4.5l10 5.5-10 5.5V4.5z" fill="currentColor" />
+              </svg>
+              <span>Start</span>
+            </button>
+
+            <button type="button" class="btn-chrono btn-chrono--stop tilt-item" id="chronoStopBtn">
+              <span class="btn-glare" aria-hidden="true"></span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="5" y="5" width="10" height="10" rx="2" fill="currentColor" />
+              </svg>
+              <span>Stop</span>
+            </button>
+
+            <button type="button" class="btn-chrono btn-chrono--lap tilt-item" id="chronoLapBtn" hidden>
+              <span class="btn-glare" aria-hidden="true"></span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M5 4v12M5 5h9l-2 3.2L14 11.5H5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+              </svg>
+              <span>Lap</span>
+            </button>
+
+            <button type="button" class="btn-chrono btn-chrono--reset tilt-item" id="chronoResetBtn">
+              <span class="btn-glare" aria-hidden="true"></span>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4.5 10a5.5 5.5 0 1 0 1.6-3.9L4.2 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M4.2 4.5V8h3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stopwatch Laps -->
+      <div class="laps-panel glass-surface" id="lapsPanel" hidden>
+        <div class="laps-header">
+          <span>Recorded Laps</span>
+          <span id="lapsCount">0 laps</span>
+        </div>
+        <ol class="laps-list" id="lapsList"></ol>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: NETWORK SPEED (Clean & calm, fast.com style, same blue theme) ==================== -->
+    <section class="view view--speed" id="view-speed" aria-label="Network Speed Checker" hidden>
+      <div class="speed-clean">
+        <p class="speed-kicker">Your Internet speed is</p>
+
+        <div class="speed-hero-row">
+          <div class="speed-number" id="speedValue">—</div>
+          <div class="speed-unit-col">
+            <span class="speed-unit" id="speedUnit">Mbps</span>
+            <span class="speed-phase" id="speedPhase">Ready to test</span>
+          </div>
+        </div>
+
+        <div class="speed-progress-track" aria-hidden="true">
+          <div class="speed-progress-fill" id="speedProgressFill"></div>
+        </div>
+
+        <div class="speed-action-row">
+          <button type="button" class="speed-refresh-btn" id="speedStartBtn" aria-label="Start speed test" title="Run speed test">
+            <svg class="speed-icon-refresh" id="speedIconRefresh" viewBox="0 0 24 24" fill="none">
+              <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" stroke="#e0f2fe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M20 4v4.5h-4.5" stroke="#e0f2fe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <svg class="speed-icon-stop" id="speedIconStop" viewBox="0 0 24 24" fill="none">
+              <rect x="7" y="7" width="10" height="10" rx="2" fill="#e0f2fe" />
+            </svg>
+          </button>
+          <span class="speed-action-hint" id="speedActionHint">Click to start test</span>
+        </div>
+
+        <p class="speed-error" id="speedError" hidden></p>
+
+        <button type="button" class="speed-more-btn" id="speedMoreBtn" aria-expanded="false" aria-controls="speedDetails">
+          Show more info
+        </button>
+
+        <div class="speed-details" id="speedDetails" hidden>
+          <div class="speed-detail-grid">
+            <div class="speed-detail-item">
+              <span class="speed-detail-label">Download</span>
+              <span class="speed-detail-value" id="detailDownload">—</span>
+            </div>
+            <div class="speed-detail-item">
+              <span class="speed-detail-label">Upload</span>
+              <span class="speed-detail-value" id="detailUpload">—</span>
+            </div>
+            <div class="speed-detail-item">
+              <span class="speed-detail-label">Latency</span>
+              <span class="speed-detail-value" id="detailLatency">—</span>
+            </div>
+            <div class="speed-detail-item">
+              <span class="speed-detail-label">Jitter</span>
+              <span class="speed-detail-value" id="detailJitter">—</span>
+            </div>
+          </div>
+          <div class="speed-meta-line" id="speedMetaLine">Server: Cloudflare Edge &middot; Real browser transfer test</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+  <script>
+// ===== tilt.js =====
+/**
+ * tilt.js — Smooth 3D pointer-tracking tilt & specular glare hover effect.
+ * Applied selectively to cards and buttons (intentionally skipped on the calm Network Speed view).
+ */
+(function () {
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bound = new WeakSet();
+
+  function bindElement(el) {
+    if (!el || bound.has(el) || prefersReducedMotion) return;
+    bound.add(el);
+
+    const isCard = el.classList.contains('tilt-card');
+    const maxDeg = Number(el.dataset.tiltStrength) || (isCard ? 7 : 10);
+    const liftPx = isCard ? 6 : 4;
+    let rafId = null;
+    let targetRx = 0;
+    let targetRy = 0;
+    let currentRx = 0;
+    let currentRy = 0;
+    let targetLift = 0;
+    let currentLift = 0;
+    let hovering = false;
+
+    const glare = el.querySelector('.card-glare, .btn-glare');
+
+    function animate() {
+      const ease = hovering ? 0.16 : 0.12;
+      currentRx += (targetRx - currentRx) * ease;
+      currentRy += (targetRy - currentRy) * ease;
+      currentLift += (targetLift - currentLift) * ease;
+
+      const scale = hovering ? (isCard ? 1.008 : 1.04) : 1;
+      el.style.transform = `perspective(1100px) translateY(${(-currentLift).toFixed(2)}px) rotateX(${currentRx.toFixed(2)}deg) rotateY(${currentRy.toFixed(2)}deg) scale(${scale})`;
+
+      const settled =
+        Math.abs(targetRx - currentRx) < 0.03 &&
+        Math.abs(targetRy - currentRy) < 0.03 &&
+        Math.abs(targetLift - currentLift) < 0.05;
+
+      if (!settled || hovering) {
+        rafId = requestAnimationFrame(animate);
+      } else {
+        rafId = null;
+        if (!hovering) {
+          el.style.transform = '';
+        }
+      }
+    }
+
+    function ensureLoop() {
+      if (rafId === null) {
+        rafId = requestAnimationFrame(animate);
+      }
+    }
+
+    el.addEventListener('pointerenter', () => {
+      hovering = true;
+      el.classList.add('is-hovered');
+      targetLift = liftPx;
+      ensureLoop();
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+
+      targetRy = (px - 0.5) * maxDeg * 2;
+      targetRx = (0.5 - py) * maxDeg * 2;
+      targetLift = liftPx;
+
+      if (glare) {
+        glare.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+        glare.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+      }
+
+      el.style.setProperty('--px', `${(px * 100).toFixed(1)}%`);
+      el.style.setProperty('--py', `${(py * 100).toFixed(1)}%`);
+      ensureLoop();
+    });
+
+    el.addEventListener('pointerleave', () => {
+      hovering = false;
+      el.classList.remove('is-hovered');
+      targetRx = 0;
+      targetRy = 0;
+      targetLift = 0;
+      ensureLoop();
+    });
+  }
+
+  function scan(root = document) {
+    root.querySelectorAll('.tilt-card, .tilt-item').forEach(bindElement);
+  }
+
+  window.TiltFX = { scan, bind: bindElement };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => scan());
+  } else {
+    scan();
+  }
+})();
+</script>
+  <script src="vendor/three.min.js"></script>
+  <script src="js/jellyfish-3d.js?v=20261221-3"></script>
+  <script src="js/whale-3d.js?v=20261222-5"></script>
+  <script src="js/jellyfish-reference-texture.js?v=20261221-1"></script>
+  <script src="js/whale-reference-texture.js?v=20261222-3"></script>
+  <script src="js/abyssal-scene.js?v=20261222-6"></script>
+  <script>
+
+// ===== ocean.js =====
+/**
+ * ocean.js — Ultra-rich 3D-depth procedural deep-ocean canvas backdrop:
+ * - Multi-plane parallax depth: overhead surface dome, caustic light ribbons, feathered volumetric sunbeams,
+ *   far/mid/near reef ridges, glowing micro-bubbles & drifting depth-of-field bokeh plankton
+ * - Tasks view fallback: fixed jellyfish silhouettes; the WebGL scene supplies
+ *   the animated multi-part 3D jellyfish when WebGL is available
+ * - Timer view: TWO majestic articulated swimming whales (1 BIG + 1 SMALL calf) with rim lighting & bubbles
+ * - Speed view: calm, minimal ambient blue stillness (fast.com-inspired)
+ */
+(function () {
+  // The locally bundled WebGL scene replaces this Canvas2D renderer when it
+  // initializes successfully. Keep this renderer as the graceful fallback.
+  if (window.Abyssal3D && window.Abyssal3D.active) return;
+  const canvas = document.getElementById('oceanCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  let width = 0;
+  let height = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let activeView = document.body.dataset.view || 'tasks';
+  let time = 0;
+  let lastFrame = performance.now();
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motionScale = prefersReducedMotion ? 0.12 : 1;
+  let rafId = null;
+
+  // View crossfade opacities
+  const layerAlpha = {
+    tasks: activeView === 'tasks' ? 1 : 0,
+    timer: activeView === 'timer' ? 1 : 0,
+    speed: activeView === 'speed' ? 1 : 0,
+  };
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Feathered volumetric god-rays
+  const rays = [
+    { offset: -0.28, width: 0.14, speed: 0.19, phase: 0.3, alpha: 0.14 },
+    { offset: -0.14, width: 0.18, speed: 0.16, phase: 1.5, alpha: 0.19 },
+    { offset: 0.00,  width: 0.24, speed: 0.13, phase: 2.8, alpha: 0.24 },
+    { offset: 0.13,  width: 0.16, speed: 0.22, phase: 4.0, alpha: 0.18 },
+    { offset: 0.27,  width: 0.13, speed: 0.17, phase: 5.3, alpha: 0.12 },
+  ];
+
+  // Layered particles: rising glass bubbles + tiny distant marine snow + soft near bokeh orbs
+  const particles = Array.from({ length: 105 }, (_, i) => {
+    const kind = i < 28 ? 'bubble' : i < 40 ? 'bokeh' : 'snow';
+    return {
+      kind,
+      x: Math.random(),
+      y: Math.random(),
+      r: kind === 'bokeh' ? 6 + Math.random() * 14 : kind === 'bubble' ? 1.8 + Math.random() * 3.4 : 0.7 + Math.random() * 1.5,
+      speedY: kind === 'bubble' ? 0.02 + Math.random() * 0.032 : kind === 'bokeh' ? 0.006 + Math.random() * 0.009 : 0.004 + Math.random() * 0.01,
+      driftX: (Math.random() - 0.5) * 0.009,
+      phase: Math.random() * Math.PI * 2,
+      depth: kind === 'bokeh' ? 0.9 + Math.random() * 0.35 : 0.2 + Math.random() * 0.85,
+      alpha: kind === 'bokeh' ? 0.045 + Math.random() * 0.055 : kind === 'bubble' ? 0.25 + Math.random() * 0.3 : 0.16 + Math.random() * 0.38,
+    };
+  });
+
+  // 4 static 3D bioluminescent jellyfish across real depth planes
+  const jellies = [
+    {
+      // Bright foreground jellyfish, with smaller, softer forms behind it.
+      baseX: 0.82, baseY: 0.32, size: 106, phase: 0.2, depth: 0.95, alpha: 0.98, tilt: -0.12,
+      hueShift: 0, tentacles: 17,
+    },
+    {
+      // Medium midground-left jellyfish
+      baseX: 0.12, baseY: 0.42, size: 58, phase: 1.9, depth: 0.78, alpha: 0.74, tilt: 0.16,
+      hueShift: 8, tentacles: 11,
+    },
+    {
+      // Mid-lower left floating jellyfish
+      baseX: 0.18, baseY: 0.76, size: 44, phase: 3.4, depth: 0.62, alpha: 0.56, tilt: 0.10,
+      hueShift: -6, tentacles: 8,
+    },
+    {
+      // Smaller deep-background jellyfish near bottom-right for 3D depth separation
+      baseX: 0.88, baseY: 0.72, size: 36, phase: 4.8, depth: 0.45, alpha: 0.44, tilt: -0.10,
+      hueShift: 12, tentacles: 7,
+    },
+  ];
+
+  // A single, subdued adult humpback frames the timer in the fallback scene.
+  const whales = [
+    {
+      name: 'big',
+      x: 0.82,
+      laneMin: 0.76,
+      laneMax: 0.88,
+      y: 0.76,
+      scale: 0.78,
+      dir: 1,
+      phase: 0.0,
+      driftPhase: 0,
+      tailFreq: 0.52,
+      bobAmp: 3,
+      bobFreq: 0.12,
+      alpha: 0.76,
+      depth: 0.46,
+      angleBias: -0.018,
+    },
+  ];
+
+  function drawSunbeams(t, intensity) {
+    if (intensity <= 0.01) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+
+    // Top bright underwater surface portal glow
+    const portalX = width * 0.5;
+    const portalGrad = ctx.createRadialGradient(
+      portalX, -height * 0.05, 16,
+      portalX, height * 0.08, Math.max(width, height) * 0.60
+    );
+    portalGrad.addColorStop(0, `rgba(224, 242, 254, ${0.46 * intensity})`);
+    portalGrad.addColorStop(0.22, `rgba(56, 189, 248, ${0.28 * intensity})`);
+    portalGrad.addColorStop(0.54, `rgba(14, 116, 198, ${0.12 * intensity})`);
+    portalGrad.addColorStop(1, 'rgba(2, 12, 32, 0)');
+    ctx.fillStyle = portalGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Soft feathered volumetric shafts
+    for (const ray of rays) {
+      const sway = Math.sin(t * ray.speed + ray.phase) * 0.032;
+      const topX = width * (0.5 + ray.offset * 0.42 + sway * 0.35);
+      const botX = width * (0.5 + ray.offset * 1.48 + sway);
+      const angle = Math.atan2(botX - topX, height * 1.05);
+      const beamLen = Math.hypot(botX - topX, height * 1.15);
+      const halfW = width * ray.width * 0.94;
+      const pulse = 0.78 + Math.sin(t * ray.speed * 1.6 + ray.phase) * 0.22;
+
+      ctx.save();
+      ctx.translate(topX, -30);
+      ctx.rotate(-angle);
+
+      const grad = ctx.createLinearGradient(-halfW, 0, halfW, 0);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      grad.addColorStop(0.26, `rgba(56, 189, 248, ${ray.alpha * 0.38 * pulse * intensity})`);
+      grad.addColorStop(0.5, `rgba(186, 230, 253, ${ray.alpha * 0.84 * pulse * intensity})`);
+      grad.addColorStop(0.74, `rgba(56, 189, 248, ${ray.alpha * 0.38 * pulse * intensity})`);
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(-halfW, 0, halfW * 2, beamLen * 0.90);
+      ctx.restore();
+    }
+
+    // Layered 3D ocean surface refraction waves
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      const yBase = 10 + k * 14;
+      ctx.strokeStyle = `rgba(186, 230, 253, ${(0.18 - k * 0.03) * intensity})`;
+      ctx.lineWidth = 2.2 - k * 0.3;
+      for (let x = 0; x <= width; x += 24) {
+        const wave =
+          Math.sin(x * 0.007 + t * (0.85 + k * 0.24) + k * 2.1) * (6 + k * 2.4) +
+          Math.cos(x * 0.014 - t * 0.5 + k) * 2.5;
+        if (x === 0) ctx.moveTo(x, yBase + wave);
+        else ctx.lineTo(x, yBase + wave);
+      }
+      ctx.stroke();
+    }
+
+    // Subtle mid-ocean glowing depth fog ribbon
+    const fogGrad = ctx.createRadialGradient(
+      width * 0.5, height * 0.65, width * 0.08,
+      width * 0.5, height * 0.72, width * 0.75
+    );
+    fogGrad.addColorStop(0, `rgba(14, 165, 233, ${0.10 * intensity})`);
+    fogGrad.addColorStop(1, 'rgba(1, 6, 18, 0)');
+    ctx.fillStyle = fogGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.restore();
+  }
+
+  function getJellyfishPosition(j) {
+    return {
+      x: width * j.baseX,
+      y: height * j.baseY,
+      size: j.size * (width < 720 ? 0.64 : 1),
+    };
+  }
+
+  /**
+   * Renders a rich, volumetric 3D bioluminescent jellyfish with:
+   * - multi-layer glowing halo
+   * - long gossamer trailing tentacles
+   * - ruffled translucent ribbon oral arms
+   * - sculpted radial-ribbed 3D bell with a glowing inner core
+   * - layered, shimmering oral arms and tentacles
+   * - specular glass highlights and bioluminescent glints
+   */
+  function drawJellyfish3D(j, viewAlpha) {
+    if (viewAlpha <= 0.01) return;
+
+    const { x, y, size: s } = getJellyfishPosition(j);
+    const bellW = s * 0.96;
+    const bellH = s * 0.72;
+    const glow = 1;
+    const hue = 188 + (j.hueShift || 0);
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(j.tilt);
+    ctx.globalAlpha = Math.min(1, j.alpha * viewAlpha);
+
+    // 1. Deep 3D bioluminescent aura halo
+    const halo = ctx.createRadialGradient(0, -bellH * 0.12, s * 0.08, 0, bellH * 0.12, s * 1.85);
+    halo.addColorStop(0, `hsla(${hue}, 96%, 67%, ${Math.min(0.62, 0.34 * glow)})`);
+    halo.addColorStop(0.34, `hsla(${hue + 18}, 100%, 50%, ${Math.min(0.4, 0.2 * glow)})`);
+    halo.addColorStop(0.72, `rgba(23, 75, 235, ${0.08 * glow})`);
+    halo.addColorStop(1, 'rgba(2, 12, 32, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 2.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Back trailing gossamer tentacles (drawn behind oral arms for true 3D depth)
+    ctx.lineCap = 'round';
+    const tCount = j.tentacles;
+    for (let i = 0; i < tCount; i++) {
+      const ratio = tCount > 1 ? i / (tCount - 1) - 0.5 : 0;
+      const anchorX = ratio * bellW * 1.32;
+      const length = s * (2.25 + ((i * 37) % 5) * 0.32);
+
+      ctx.beginPath();
+      ctx.moveTo(anchorX, bellH * 0.06);
+      const segs = 9;
+      let endX = anchorX;
+      let endY = bellH * 0.14;
+      for (let k = 1; k <= segs; k++) {
+        const f = k / segs;
+        const curve =
+          Math.sin(i * 0.72 + f * 4.4 + j.phase) * (7 + f * 22) +
+          Math.cos(-f * 2.6 + i) * (5 * f);
+        endX = anchorX + curve + ratio * 20 * f;
+        endY = bellH * 0.06 + length * f;
+        ctx.lineTo(endX, endY);
+      }
+
+      const tGrad = ctx.createLinearGradient(anchorX, bellH * 0.06, endX, endY);
+      const bright = i % 2 === 0;
+      tGrad.addColorStop(0, `rgba(190, 248, 255, ${bright ? 0.52 * glow : 0.34 * glow})`);
+      tGrad.addColorStop(0.48, `rgba(42, 194, 255, ${bright ? 0.3 * glow : 0.2 * glow})`);
+      tGrad.addColorStop(1, 'rgba(22, 111, 255, 0)');
+      ctx.strokeStyle = tGrad;
+      ctx.lineWidth = bright ? 0.82 : 0.5;
+      ctx.shadowColor = 'rgba(45, 196, 255, 0.65)';
+      ctx.shadowBlur = bright ? 7 : 4;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Tiny bioluminescent sparkle node along outer tentacles
+      if (bright && i % 4 === 0) {
+        const sparkAlpha = 0.35;
+        ctx.fillStyle = `rgba(224, 242, 254, ${sparkAlpha})`;
+        ctx.beginPath();
+        ctx.arc(anchorX + Math.sin(i) * 10, bellH * 0.06 + length * 0.58, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 3. Layered, frilled oral arms: broad translucent folds beneath the bell.
+    for (let a = 0; a < 4; a++) {
+      const offset = (a - 1.5) * s * 0.12;
+      const armLen = s * (2.2 + ((a + 1) % 3) * 0.2);
+      const baseWidth = s * (0.105 + (a % 2) * 0.018);
+      const left = [];
+      const right = [];
+      const center = [];
+      const steps = 30;
+
+      for (let k = 0; k <= steps; k++) {
+        const f = k / steps;
+        const sway = Math.sin(a * 1.55 + f * 4.2 + j.phase) * s * 0.12 * f;
+        const centerX = offset + sway + Math.sin(f * 3.2 + a) * s * 0.035 * f;
+        const centerY = bellH * 0.06 + armLen * f;
+        const ruffle = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(f * 24 + a * 2.4 + j.phase));
+        const halfWidth = baseWidth * ruffle * (0.24 + 0.76 * (1 - f));
+        left.push([centerX - halfWidth, centerY]);
+        right.push([centerX + halfWidth, centerY]);
+        center.push([centerX, centerY]);
+      }
+
+      const armGrad = ctx.createLinearGradient(offset - baseWidth, bellH * 0.05, offset + baseWidth, armLen);
+      armGrad.addColorStop(0, `rgba(190, 250, 255, ${Math.min(0.68, 0.42 * glow)})`);
+      armGrad.addColorStop(0.34, `rgba(68, 200, 255, ${Math.min(0.5, 0.32 * glow)})`);
+      armGrad.addColorStop(0.72, `rgba(22, 111, 255, ${0.22 * glow})`);
+      armGrad.addColorStop(1, 'rgba(14, 63, 185, 0)');
+
+      ctx.shadowColor = 'rgba(32, 165, 255, 0.72)';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = armGrad;
+      ctx.beginPath();
+      ctx.moveTo(left[0][0], left[0][1]);
+      for (let k = 1; k < left.length; k++) ctx.lineTo(left[k][0], left[k][1]);
+      for (let k = right.length - 1; k >= 0; k--) ctx.lineTo(right[k][0], right[k][1]);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(157, 238, 255, ${0.24 * glow})`;
+      ctx.lineWidth = Math.max(0.7, s * 0.009);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(center[0][0], center[0][1]);
+      for (let k = 1; k < center.length; k++) ctx.lineTo(center[k][0], center[k][1]);
+      ctx.strokeStyle = `rgba(210, 250, 255, ${0.34 * glow})`;
+      ctx.lineWidth = Math.max(0.8, s * 0.012);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // 4. Soft cyan-lit rim underneath the smooth translucent bell.
+    const bowlGrad = ctx.createRadialGradient(0, bellH * 0.02, bellW * 0.12, 0, bellH * 0.1, bellW);
+    bowlGrad.addColorStop(0, `hsla(${hue - 3}, 98%, 71%, ${Math.min(0.6, 0.36 * glow)})`);
+    bowlGrad.addColorStop(0.62, `hsla(${hue + 23}, 90%, 45%, 0.28)`);
+    bowlGrad.addColorStop(1, 'rgba(3, 22, 58, 0.14)');
+    ctx.fillStyle = bowlGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, bellH * 0.04, bellW * 0.94, bellH * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5. Inner glowing 3D core / clover rings (seen through the translucent dome!)
+    const coreGrad = ctx.createRadialGradient(-bellW * 0.08, -bellH * 0.2, 2, 0, -bellH * 0.16, bellW * 0.58);
+    coreGrad.addColorStop(0, `hsla(${hue - 4}, 100%, 91%, ${Math.min(0.94, 0.72 * glow)})`);
+    coreGrad.addColorStop(0.36, `hsla(${hue}, 100%, 63%, ${Math.min(0.68, 0.4 * glow)})`);
+    coreGrad.addColorStop(0.76, 'rgba(0, 115, 255, 0.16)');
+    coreGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -bellH * 0.16, bellW * 0.48, bellH * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Translucent inner lobes hint through the blue glass without cluttering the bell.
+    ctx.strokeStyle = `rgba(179, 246, 255, ${Math.min(0.46, 0.25 * glow)})`;
+    ctx.lineWidth = Math.max(0.8, s * 0.012);
+    for (let g = -1; g <= 1; g++) {
+      ctx.beginPath();
+      ctx.ellipse(g * bellW * 0.17, -bellH * 0.13, bellW * 0.1, bellH * 0.2, g * 0.12, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
+    }
+
+    // 6. Outer sculpted translucent 3D glass bell dome
+    const bellGrad = ctx.createRadialGradient(
+      -bellW * 0.22, -bellH * 0.56, bellW * 0.03,
+      0, -bellH * 0.24, bellW * 1.18
+    );
+    bellGrad.addColorStop(0, `hsla(${hue - 5}, 100%, 91%, ${Math.min(0.98, 0.9 * glow)})`);
+    bellGrad.addColorStop(0.18, `hsla(${hue}, 100%, 65%, ${Math.min(0.92, 0.76 * glow)})`);
+    bellGrad.addColorStop(0.46, `hsla(${hue + 19}, 100%, 50%, ${0.62 * glow})`);
+    bellGrad.addColorStop(0.76, `hsla(${hue + 29}, 83%, 47%, ${0.38 * glow})`);
+    bellGrad.addColorStop(1, 'rgba(3, 18, 70, 0.2)');
+
+    ctx.beginPath();
+    ctx.moveTo(-bellW, bellH * 0.04);
+    ctx.bezierCurveTo(-bellW * 0.98, -bellH * 1.08, bellW * 0.98, -bellH * 1.08, bellW, bellH * 0.04);
+    ctx.quadraticCurveTo(0, bellH * 0.16, -bellW, bellH * 0.04);
+    ctx.closePath();
+    ctx.fillStyle = bellGrad;
+    ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+    const crownGlow = ctx.createRadialGradient(-bellW * 0.18, -bellH * 0.62, 1, -bellW * 0.16, -bellH * 0.42, bellW * 0.92);
+    crownGlow.addColorStop(0, `rgba(197, 250, 255, ${Math.min(0.58, 0.38 * glow)})`);
+    crownGlow.addColorStop(0.42, `rgba(39, 197, 255, ${Math.min(0.34, 0.2 * glow)})`);
+    crownGlow.addColorStop(1, 'rgba(0, 80, 255, 0)');
+    ctx.fillStyle = crownGlow;
+    ctx.fillRect(-bellW, -bellH * 1.2, bellW * 2, bellH * 1.4);
+
+    // Fine fan-shaped radial ribs give the bell a visible glass-dome structure.
+    ctx.lineCap = 'round';
+    for (let rib = -9; rib <= 9; rib++) {
+      const spread = rib / 9;
+      ctx.strokeStyle = rib % 3 === 0
+        ? `rgba(180, 248, 255, ${0.3 * glow})`
+        : `rgba(45, 170, 255, ${0.25 * glow})`;
+      ctx.lineWidth = rib % 3 === 0 ? 1.15 : 0.72;
+      ctx.beginPath();
+      ctx.moveTo(0, -bellH * 0.94);
+      ctx.bezierCurveTo(
+        spread * bellW * 0.16, -bellH * 0.72,
+        spread * bellW * 0.52, -bellH * 0.18,
+        spread * bellW * 0.98, bellH * 0.035
+      );
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = `rgba(153, 241, 255, ${0.16 * glow})`;
+    ctx.lineWidth = Math.max(1, s * 0.035);
+    ctx.beginPath();
+    ctx.ellipse(0, -bellH * 0.35, bellW * 0.72, bellH * 0.26, 0, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+    ctx.lineWidth = Math.max(0.8, s * 0.012);
+    ctx.beginPath();
+    ctx.ellipse(0, -bellH * 0.54, bellW * 0.48, bellH * 0.17, 0, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(164, 248, 255, ${0.42 * glow})`;
+    ctx.lineWidth = Math.max(1, s * 0.022);
+    ctx.beginPath();
+    ctx.ellipse(0, bellH * 0.035, bellW * 0.98, bellH * 0.115, 0, 0, Math.PI);
+    ctx.stroke();
+    ctx.restore();
+
+    // Outer luminous rim and a soft specular highlight across the upper-left crown.
+    ctx.beginPath();
+    ctx.moveTo(-bellW, bellH * 0.04);
+    ctx.bezierCurveTo(-bellW * 0.98, -bellH * 1.08, bellW * 0.98, -bellH * 1.08, bellW, bellH * 0.04);
+    ctx.quadraticCurveTo(0, bellH * 0.16, -bellW, bellH * 0.04);
+    ctx.closePath();
+    ctx.strokeStyle = `rgba(164, 244, 255, ${Math.min(0.9, 0.64 * glow)})`;
+    ctx.lineWidth = Math.max(1.2, s * 0.018);
+    ctx.shadowColor = 'rgba(47, 199, 255, 0.8)';
+    ctx.shadowBlur = 12;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    const specGrad = ctx.createLinearGradient(-bellW * 0.6, -bellH * 0.72, bellW * 0.1, -bellH * 0.18);
+    specGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(0.72, 0.46 * glow)})`);
+    specGrad.addColorStop(1, 'rgba(150, 239, 255, 0)');
+    ctx.fillStyle = specGrad;
+    ctx.beginPath();
+    ctx.ellipse(-bellW * 0.28, -bellH * 0.42, bellW * 0.36, bellH * 0.17, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Scattered specular plankton glints make the translucent bell feel wet and glassy.
+    ctx.shadowColor = 'rgba(86, 224, 255, 0.95)';
+    for (let i = 0; i < 16 + Math.round(j.depth * 10); i++) {
+      const spread = Math.sin(i * 12.9898 + j.phase * 2.3);
+      const band = (i * 0.61803398875) % 1;
+      const shimmer = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(i * 3.1 + j.phase));
+      const px = spread * bellW * 0.9 + Math.sin(i) * 2.4;
+      const py = -bellH * (0.78 - band * 0.54);
+      const radius = 0.55 + (i % 4) * 0.38;
+      ctx.globalAlpha = Math.min(1, j.alpha * viewAlpha * shimmer);
+      ctx.fillStyle = `rgba(218, 250, 255, ${0.42 + shimmer * 0.48})`;
+      ctx.shadowBlur = 4 + shimmer * 7;
+      ctx.beginPath();
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (i % 6 === 0) {
+        ctx.strokeStyle = `rgba(176, 244, 255, ${0.35 + shimmer * 0.5})`;
+        ctx.lineWidth = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(px - radius * 2.4, py);
+        ctx.lineTo(px + radius * 2.4, py);
+        ctx.moveTo(px, py - radius * 2.4);
+        ctx.lineTo(px, py + radius * 2.4);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = Math.min(1, j.alpha * viewAlpha);
+    ctx.shadowBlur = 0;
+
+    ctx.restore();
+  }
+
+  function drawReefSilhouettes(viewAlpha) {
+    if (viewAlpha <= 0.01) return;
+    ctx.save();
+
+    // Far parallax ridge
+    ctx.globalAlpha = viewAlpha * 0.56;
+    const gFar = ctx.createLinearGradient(0, height * 0.70, 0, height);
+    gFar.addColorStop(0, 'rgba(12, 48, 108, 0.45)');
+    gFar.addColorStop(1, 'rgba(1, 8, 22, 0.96)');
+    ctx.fillStyle = gFar;
+    ctx.beginPath();
+    ctx.moveTo(-40, height + 10);
+    ctx.lineTo(-40, height * 0.78);
+    ctx.bezierCurveTo(
+      width * 0.16, height * 0.68,
+      width * 0.32, height * 0.82,
+      width * 0.52, height * 0.84
+    );
+    ctx.bezierCurveTo(
+      width * 0.72, height * 0.86,
+      width * 0.84, height * 0.70,
+      width + 40, height * 0.76
+    );
+    ctx.lineTo(width + 40, height + 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Near foreground ridge (moves faster for crisp 3D depth parallax!)
+    ctx.globalAlpha = viewAlpha * 0.86;
+    const gNear = ctx.createLinearGradient(0, height * 0.76, 0, height);
+    gNear.addColorStop(0, 'rgba(7, 32, 74, 0.62)');
+    gNear.addColorStop(1, 'rgba(1, 6, 18, 0.99)');
+    ctx.fillStyle = gNear;
+    ctx.beginPath();
+    ctx.moveTo(-60, height + 10);
+    ctx.lineTo(-60, height * 0.84);
+    ctx.bezierCurveTo(
+      width * 0.12, height * 0.76,
+      width * 0.28, height * 0.92,
+      width * 0.45, height * 0.94
+    );
+    ctx.bezierCurveTo(
+      width * 0.64, height * 0.95,
+      width * 0.78, height * 0.80,
+      width + 60, height * 0.82
+    );
+    ctx.lineTo(width + 60, height + 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cyan rim highlight along near reef silhouette
+    const rimGrad = ctx.createLinearGradient(0, height * 0.78, width, height * 0.84);
+    rimGrad.addColorStop(0, 'rgba(56, 189, 248, 0.26)');
+    rimGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.06)');
+    rimGrad.addColorStop(1, 'rgba(125, 211, 252, 0.28)');
+    ctx.strokeStyle = rimGrad;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawBottomFlora(viewAlpha, t) {
+    if (viewAlpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = viewAlpha;
+
+    // Keep the center quiet so the task interface stays legible. A few large,
+    // differently shaped plants frame the lower corners like a real reef.
+    const clusters = [
+      { x: 0.018, h: 0.28, type: 'kelp', phase: 0.1, scale: 1.05 },
+      { x: 0.082, h: 0.19, type: 'fan', phase: 1.7, scale: 0.86 },
+      { x: 0.155, h: 0.13, type: 'anemone', phase: 2.2, scale: 0.74 },
+      { x: 0.845, h: 0.14, type: 'anemone', phase: 0.8, scale: 0.78 },
+      { x: 0.918, h: 0.21, type: 'fan', phase: 2.8, scale: 0.88 },
+      { x: 0.982, h: 0.31, type: 'kelp', phase: 1.2, scale: 1.12 },
+    ];
+    const mobileScale = width < 700 ? 0.68 : 1;
+
+    for (const plant of clusters) {
+      const tall = height * plant.h;
+      const x = plant.x * width;
+      const sway = Math.sin(t * 0.34 + plant.phase) * 12 * plant.scale * mobileScale;
+      const side = plant.x < 0.5 ? 1 : -1;
+      ctx.save();
+      ctx.translate(x, height + 5);
+      ctx.scale(mobileScale, mobileScale);
+      ctx.lineCap = 'round';
+
+      if (plant.type === 'kelp') {
+        // Broad ribbon blades with a darker center and a fine lit edge.
+        for (let blade = 0; blade < 3; blade++) {
+          const offset = (blade - 1) * 11 * plant.scale;
+          const bladeHeight = tall * (0.68 + blade * 0.11);
+          const bend = sway * (0.72 + blade * 0.15) + offset * 0.35;
+          const phase = plant.phase + blade * 1.9;
+          const bendAt = (f) => bend * f + Math.sin(t * 0.3 + phase + f * 2.1) * 7 * f;
+          const bladeGrad = ctx.createLinearGradient(offset - 12, 0, offset + 24, -bladeHeight);
+          bladeGrad.addColorStop(0, 'rgba(3, 39, 74, 0.72)');
+          bladeGrad.addColorStop(0.42, 'rgba(8, 94, 130, 0.62)');
+          bladeGrad.addColorStop(0.82, 'rgba(35, 172, 196, 0.58)');
+          bladeGrad.addColorStop(1, 'rgba(155, 242, 239, 0.11)');
+          ctx.beginPath();
+          ctx.moveTo(offset, 0);
+          ctx.bezierCurveTo(offset + bend * 0.1, -bladeHeight * 0.34, offset + bend * 0.88, -bladeHeight * 0.66, offset + bend, -bladeHeight);
+          ctx.bezierCurveTo(offset + bend + side * 12, -bladeHeight * 0.68, offset + bend * 0.2 + side * 8, -bladeHeight * 0.3, offset + 9, 0);
+          ctx.closePath();
+          ctx.fillStyle = bladeGrad;
+          ctx.shadowColor = 'rgba(42, 208, 220, 0.18)';
+          ctx.shadowBlur = 14;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          ctx.beginPath();
+          ctx.moveTo(offset + 3, -2);
+          ctx.bezierCurveTo(offset + bend * 0.18, -bladeHeight * 0.38, offset + bend * 0.72, -bladeHeight * 0.68, offset + bend, -bladeHeight * 0.94);
+          ctx.strokeStyle = 'rgba(132, 238, 238, 0.34)';
+          ctx.lineWidth = 1.05;
+          ctx.stroke();
+
+          // Sparse side veins catch the simulated surface light.
+          for (let vein = 1; vein <= 3; vein++) {
+            const f = vein * 0.19;
+            const y = -bladeHeight * f;
+            const cx = offset + bendAt(f);
+            ctx.beginPath();
+            ctx.moveTo(cx, y);
+            ctx.quadraticCurveTo(cx + side * 8, y - 5, cx + side * (14 + blade * 2), y - 3);
+            ctx.strokeStyle = 'rgba(125, 221, 232, 0.13)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+      } else if (plant.type === 'fan') {
+        // Gorgonian fan coral: raised base, radial branches, and a fine mesh.
+        const coralH = tall * 0.82;
+        const coralW = Math.max(30, Math.min(72, width * 0.052)) * plant.scale;
+        const baseY = -coralH * 0.08;
+        const topY = -coralH;
+        const coralGlow = ctx.createLinearGradient(0, topY, 0, 0);
+        coralGlow.addColorStop(0, 'rgba(119, 229, 232, 0.44)');
+        coralGlow.addColorStop(0.5, 'rgba(34, 153, 183, 0.42)');
+        coralGlow.addColorStop(1, 'rgba(6, 48, 91, 0.82)');
+
+        // Arc-shaped outer branches form the recognisable fan silhouette.
+        for (let branch = 0; branch <= 10; branch++) {
+          const u = branch / 10 - 0.5;
+          const tipX = side * coralW * u;
+          const tipY = topY + Math.abs(u) * coralH * 0.18;
+          ctx.beginPath();
+          ctx.moveTo(0, baseY);
+          ctx.bezierCurveTo(tipX * 0.1, -coralH * 0.34, tipX * 0.72, tipY + coralH * 0.12, tipX, tipY);
+          ctx.strokeStyle = branch % 2 ? coralGlow : 'rgba(128, 232, 232, 0.44)';
+          ctx.lineWidth = branch === 5 ? 2 : 1.15;
+          ctx.stroke();
+        }
+        for (let rib = -4; rib <= 4; rib++) {
+          const u = rib / 5;
+          ctx.beginPath();
+          ctx.moveTo(0, -coralH * 0.24);
+          ctx.quadraticCurveTo(u * coralW * 0.46, -coralH * 0.56, u * coralW * 0.88, topY + Math.abs(u) * coralH * 0.18);
+          ctx.strokeStyle = 'rgba(97, 202, 216, 0.18)';
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.ellipse(0, baseY + 2, coralW * 0.34, coralH * 0.1, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(4, 29, 67, 0.86)';
+        ctx.fill();
+      } else {
+        // Small anemone cushions with independently swaying, glowing tips.
+        const domeW = Math.max(22, Math.min(42, width * 0.032)) * plant.scale;
+        const domeH = tall * 0.33;
+        const domeY = -domeH * 0.24;
+        const dome = ctx.createRadialGradient(-domeW * 0.22, domeY - domeH * 0.5, 2, 0, domeY, domeW * 1.5);
+        dome.addColorStop(0, 'rgba(104, 218, 227, 0.44)');
+        dome.addColorStop(0.55, 'rgba(18, 113, 155, 0.62)');
+        dome.addColorStop(1, 'rgba(3, 31, 70, 0.94)');
+        ctx.beginPath();
+        ctx.ellipse(0, domeY, domeW, domeH, 0, Math.PI, 0);
+        ctx.lineTo(domeW, domeH * 0.4);
+        ctx.quadraticCurveTo(0, domeH * 0.8, -domeW, domeH * 0.4);
+        ctx.closePath();
+        ctx.fillStyle = dome;
+        ctx.fill();
+
+        for (let tentacle = 0; tentacle < 17; tentacle++) {
+          const u = tentacle / 16 - 0.5;
+          const startX = u * domeW * 1.65;
+          const wave = Math.sin(t * 0.6 + plant.phase + tentacle * 0.65) * 5;
+          const length = tall * (0.38 + (tentacle % 4) * 0.035);
+          const endX = startX + wave + u * 12;
+          const endY = domeY - length;
+          ctx.beginPath();
+          ctx.moveTo(startX, domeY - domeH * 0.12);
+          ctx.bezierCurveTo(startX + wave * 0.16, domeY - length * 0.42, endX - wave * 0.2, endY + length * 0.14, endX, endY);
+          ctx.strokeStyle = tentacle % 3 === 0 ? 'rgba(112, 232, 235, 0.40)' : 'rgba(50, 167, 197, 0.27)';
+          ctx.lineWidth = tentacle % 4 === 0 ? 1.35 : 0.8;
+          ctx.stroke();
+          if (tentacle % 3 === 0) {
+            ctx.beginPath();
+            ctx.arc(endX, endY, 1.5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(169, 246, 239, 0.52)';
+            ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    // Reef-polyp silhouettes anchor the scene and catch only a trace of light.
+    for (const sideIndex of [0, 1]) {
+      const x = sideIndex ? width * 0.94 : width * 0.06;
+      const y = height * 0.965;
+      const direction = sideIndex ? -1 : 1;
+      for (let polyp = 0; polyp < 5; polyp++) {
+        const bx = x + direction * (polyp - 2) * 7;
+        const rise = height * (0.036 + (polyp % 3) * 0.014);
+        ctx.beginPath();
+        ctx.moveTo(bx, y);
+        ctx.bezierCurveTo(bx + direction * 4, y - rise * 0.42, bx - direction * 2, y - rise * 0.72, bx + direction * 3, y - rise);
+        ctx.strokeStyle = 'rgba(51, 164, 187, 0.25)';
+        ctx.lineWidth = 2.3;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(bx + direction * 3, y - rise, 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(139, 230, 226, 0.3)';
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function drawStarfish(cx,cy,radius,rotation,alpha){
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(rotation);ctx.globalAlpha=alpha;const g=ctx.createRadialGradient(-radius*.22,-radius*.3,2,0,0,radius*1.1);g.addColorStop(0,'rgba(125,211,252,.98)');g.addColorStop(.52,'rgba(37,124,190,.95)');g.addColorStop(1,'rgba(5,39,86,.98)');ctx.shadowColor='rgba(56,189,248,.38)';ctx.shadowBlur=22;ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2===0?radius:radius*.43,x=Math.cos(a)*r,y=Math.sin(a)*r;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='rgba(186,230,253,.48)';ctx.lineWidth=1.2;ctx.stroke();
+    for(let arm=0;arm<5;arm++){const a=-Math.PI/2+arm*Math.PI*2/5;ctx.save();ctx.rotate(a);ctx.strokeStyle='rgba(224,242,254,.24)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-radius*.15);ctx.quadraticCurveTo(-radius*.06,-radius*.55,0,-radius*.86);ctx.stroke();for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(Math.sin(k*5+arm)*radius*.08,-radius*(.35+k*.14),1.4,0,Math.PI*2);ctx.fillStyle='rgba(224,242,254,.48)';ctx.fill();}ctx.restore();}ctx.restore();
+  }
+  function drawWhale(w, t, viewAlpha) {
+    if (viewAlpha <= 0.01) return;
+
+    const baseScale = Math.min(width, height * 1.25) / 5.2;
+    const mobileScale = width < 640 ? 0.98 : 1;
+    const L = Math.max(86, baseScale * w.scale * mobileScale);
+    const H = L * 0.285;
+
+    const cx = w.x * width;
+    const whaleY = width < 640 ? 0.96 : w.y;
+    const cy = whaleY * height + Math.sin(t * w.bobFreq + w.phase) * w.bobAmp;
+
+    const tailSwing = Math.sin(t * w.tailFreq + w.phase);
+    const tailSwingLag = Math.sin(t * w.tailFreq + w.phase - 0.85);
+    const flipAngle = Math.sin(t * w.tailFreq * 0.52 + w.phase + 0.5) * 0.14;
+    const bodyTilt = w.angleBias + Math.cos(t * w.bobFreq + w.phase) * 0.035;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(bodyTilt);
+    ctx.scale(w.dir, 1);
+    ctx.globalAlpha = w.alpha * viewAlpha;
+
+    const yMid = tailSwing * H * 0.08;
+    const yPed = tailSwing * H * 0.34;
+    const yTail = tailSwingLag * H * 0.62;
+
+    // Far pectoral fin
+    ctx.save();
+    ctx.translate(L * 0.12, H * 0.28);
+    ctx.rotate(0.45 - flipAngle * 0.8);
+    ctx.fillStyle = 'rgba(30, 42, 47, 0.84)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-L * 0.05, H * 0.48, -L * 0.20, H * 0.86, -L * 0.31, H * 0.92);
+    ctx.bezierCurveTo(-L * 0.22, H * 0.60, -L * 0.12, H * 0.26, -L * 0.07, -H * 0.06);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    const aura = ctx.createRadialGradient(0, -H * 0.2, L * 0.08, 0, 0, L * 0.72);
+    aura.addColorStop(0, 'rgba(83, 120, 132, 0.035)');
+    aura.addColorStop(1, 'rgba(2, 12, 32, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, L * 0.72, H * 2.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bodyGrad = ctx.createLinearGradient(0, -H * 0.95, 0, H * 0.95);
+    bodyGrad.addColorStop(0, 'rgba(26, 35, 39, 0.98)');
+    bodyGrad.addColorStop(0.24, 'rgba(57, 69, 74, 0.98)');
+    bodyGrad.addColorStop(0.68, 'rgba(45, 56, 60, 0.98)');
+    bodyGrad.addColorStop(1, 'rgba(163, 168, 161, 0.90)');
+
+    ctx.beginPath();
+    ctx.moveTo(L * 0.50, H * 0.04);
+    ctx.bezierCurveTo(L * 0.48, -H * 0.34, L * 0.32, -H * 0.58, L * 0.12, -H * 0.56);
+    ctx.bezierCurveTo(-L * 0.04, -H * 0.54, -L * 0.16, -H * 0.46 + yMid, -L * 0.23, -H * 0.50 + yMid);
+    ctx.bezierCurveTo(-L * 0.26, -H * 0.60 + yMid, -L * 0.29, -H * 0.42 + yMid, -L * 0.34, -H * 0.30 + yPed * 0.55);
+    ctx.bezierCurveTo(-L * 0.41, -H * 0.17 + yPed, -L * 0.47, -H * 0.09 + yPed, -L * 0.52, -H * 0.05 + yTail * 0.72);
+    ctx.bezierCurveTo(-L * 0.58, -H * 0.32 + yTail, -L * 0.64, -H * 0.58 + yTail, -L * 0.69, -H * 0.66 + yTail);
+    ctx.bezierCurveTo(-L * 0.65, -H * 0.36 + yTail, -L * 0.61, -H * 0.14 + yTail, -L * 0.59, 0.0 + yTail * 0.96);
+    ctx.bezierCurveTo(-L * 0.61, H * 0.18 + yTail, -L * 0.64, H * 0.42 + yTail, -L * 0.67, H * 0.62 + yTail);
+    ctx.bezierCurveTo(-L * 0.61, H * 0.46 + yTail, -L * 0.56, H * 0.24 + yTail, -L * 0.52, H * 0.09 + yTail * 0.72);
+    ctx.bezierCurveTo(-L * 0.45, H * 0.18 + yPed, -L * 0.34, H * 0.32 + yPed * 0.5, -L * 0.20, H * 0.42 + yMid);
+    ctx.bezierCurveTo(L * 0.04, H * 0.58, L * 0.28, H * 0.48, L * 0.44, H * 0.26);
+    ctx.bezierCurveTo(L * 0.48, H * 0.18, L * 0.50, H * 0.11, L * 0.50, H * 0.04);
+    ctx.closePath();
+
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+    for (let mark = 0; mark < 42; mark++) {
+      const x = ((((mark * 37) % 43) / 42) - 0.5) * L * 0.92;
+      const y = ((((mark * 19) % 31) / 30) - 0.5) * H * 1.12;
+      const radius = L * (0.008 + (mark % 4) * 0.003);
+      ctx.fillStyle = mark % 3 === 0 ? 'rgba(195, 201, 196, 0.10)' : 'rgba(7, 13, 16, 0.08)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, radius * 2.4, radius, (mark % 5) * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Muted reflected light keeps the flank readable in the deep-water scene.
+    const shoulderGlow = ctx.createRadialGradient(L * 0.18, -H * 0.22, 1, L * 0.18, -H * 0.22, L * 0.37);
+    shoulderGlow.addColorStop(0, 'rgba(189, 198, 195, 0.075)');
+    shoulderGlow.addColorStop(0.48, 'rgba(86, 107, 111, 0.04)');
+    shoulderGlow.addColorStop(1, 'rgba(20, 34, 39, 0)');
+    ctx.fillStyle = shoulderGlow;
+    ctx.beginPath();
+    ctx.ellipse(L * 0.16, -H * 0.20, L * 0.31, H * 0.43, -0.10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fine caustic glints follow the arched back and subtly reveal the
+    // humpback's shoulder ridges as it rolls through the water.
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(L * 0.43, -H * 0.06);
+    ctx.bezierCurveTo(L * 0.35, -H * 0.34, L * 0.18, -H * 0.50, L * 0.02, -H * 0.48 + yMid);
+    ctx.bezierCurveTo(-L * 0.08, -H * 0.46 + yMid, -L * 0.16, -H * 0.39 + yMid, -L * 0.23, -H * 0.40 + yMid);
+    ctx.strokeStyle = 'rgba(205, 213, 209, 0.15)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    for (let ridge = 0; ridge < 4; ridge++) {
+      const rx = L * (0.17 + ridge * 0.052);
+      const ry = -H * (0.425 - ridge * 0.012);
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, L * 0.017, H * 0.035, -0.22, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(199, 207, 204, 0.08)';
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Rim-light along back
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(L * 0.49, 0);
+    ctx.bezierCurveTo(L * 0.45, -H * 0.35, L * 0.30, -H * 0.57, L * 0.10, -H * 0.55);
+    ctx.bezierCurveTo(-L * 0.06, -H * 0.53, -L * 0.18, -H * 0.45 + yMid, -L * 0.25, -H * 0.48 + yMid);
+    ctx.strokeStyle = 'rgba(183, 192, 189, 0.22)';
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+
+    // Ventral throat pleats
+    ctx.save();
+    ctx.strokeStyle = 'rgba(177, 185, 180, 0.24)';
+    ctx.lineWidth = 0.9;
+    for (let g = 0; g < 4; g++) {
+      const gy = H * (0.20 + g * 0.068);
+      ctx.beginPath();
+      ctx.moveTo(L * 0.42, gy * 0.72);
+      ctx.quadraticCurveTo(L * 0.22, gy + H * 0.08, L * 0.04, gy + H * 0.02);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Eye glint
+    ctx.fillStyle = 'rgba(10, 15, 17, 0.82)';
+    ctx.beginPath();
+    ctx.arc(L * 0.295, H * 0.06, Math.max(1.2, L * 0.0085), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Near pectoral flipper
+    ctx.save();
+    ctx.translate(L * 0.14, H * 0.20);
+    ctx.rotate(0.28 + flipAngle);
+    const finGrad = ctx.createLinearGradient(0, 0, -L * 0.28, H * 0.92);
+    finGrad.addColorStop(0, 'rgba(55, 67, 71, 0.96)');
+    finGrad.addColorStop(0.55, 'rgba(31, 42, 46, 0.92)');
+    finGrad.addColorStop(1, 'rgba(143, 152, 149, 0.72)');
+    ctx.fillStyle = finGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -H * 0.02);
+    ctx.bezierCurveTo(-L * 0.04, H * 0.46, -L * 0.17, H * 0.88, -L * 0.31, H * 1.02);
+    ctx.bezierCurveTo(-L * 0.21, H * 0.66, -L * 0.11, H * 0.30, -L * 0.09, -H * 0.06);
+    ctx.closePath();
+    ctx.fill();
+    for (let rib = 0; rib < 3; rib++) {
+      const startX = -L * (0.035 + rib * 0.018);
+      const endX = -L * (0.25 - rib * 0.042);
+      ctx.beginPath();
+      ctx.moveTo(startX, H * (0.18 + rib * 0.055));
+      ctx.quadraticCurveTo(endX * 0.52, H * (0.58 + rib * 0.035), endX, H * (0.84 + rib * 0.035));
+      ctx.strokeStyle = 'rgba(192, 201, 197, 0.09)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(192, 201, 197, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  function updateAndDrawParticles(dt, t, speedFactor) {
+    ctx.save();
+    for (const p of particles) {
+      p.y -= p.speedY * dt * (p.kind === 'bubble' ? 1 : 0.48) * speedFactor;
+      p.x += (p.driftX + Math.sin(t * 0.6 + p.phase) * 0.004) * dt;
+      if (p.y < -0.06) {
+        p.y = 1.06;
+        p.x = Math.random();
+      }
+      if (p.x < -0.06) p.x = 1.06;
+      if (p.x > 1.06) p.x = -0.06;
+
+      const px = p.x * width;
+      const py = p.y * height;
+      const twinkle = 0.65 + Math.sin(t * 1.4 + p.phase) * 0.35;
+      const a = p.alpha * twinkle;
+
+      if (p.kind === 'bokeh') {
+        const bg = ctx.createRadialGradient(px, py, 0, px, py, p.r);
+        bg.addColorStop(0, `rgba(186, 230, 253, ${a * 1.3})`);
+        bg.addColorStop(0.55, `rgba(56, 189, 248, ${a * 0.45})`);
+        bg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'bubble') {
+        ctx.strokeStyle = `rgba(186, 230, 253, ${a * 0.85})`;
+        ctx.fillStyle = `rgba(125, 211, 252, ${a * 0.16})`;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(224, 242, 254, ${a * 0.95})`;
+        ctx.beginPath();
+        ctx.arc(px - p.r * 0.3, py - p.r * 0.3, p.r * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(147, 210, 253, ${a})`;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function frame(now) {
+    rafId = null;
+    if (document.hidden) return;
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+    lastFrame = now;
+    const motionDt = dt * motionScale;
+    time += motionDt;
+
+    const fadeSpeed = 8.0 * dt;
+    ['tasks', 'timer', 'speed'].forEach((k) => {
+      const target = activeView === k ? 1 : 0;
+      layerAlpha[k] += (target - layerAlpha[k]) * Math.min(1, fadeSpeed);
+      if (Math.abs(target - layerAlpha[k]) < 0.01) layerAlpha[k] = target;
+    });
+
+    ctx.clearRect(0, 0, width, height);
+
+    const beamIntensity = layerAlpha.tasks * 1.05 + layerAlpha.timer * 1.0 + layerAlpha.speed * 0.22;
+    drawSunbeams(time, beamIntensity);
+
+    // Tasks view: deep 3D reef ridges + 4 fixed 3D jellyfish
+    if (layerAlpha.tasks > 0.01) {
+      drawReefSilhouettes(layerAlpha.tasks);
+      drawBottomFlora(layerAlpha.tasks, time);
+      // Draw far jellyfish first, hero foreground jellyfish last
+      for (let i = jellies.length - 1; i >= 0; i--) {
+        drawJellyfish3D(jellies[i], layerAlpha.tasks);
+      }
+    }
+
+    if (layerAlpha.speed > 0.01) {
+      drawStarfish(width*.12,height*.78+Math.sin(time*.5)*8,Math.min(48,width*.045),time*.07,layerAlpha.speed*.72);
+      drawStarfish(width*.88,height*.80+Math.sin(time*.42+1.4)*10,Math.min(35,width*.034),-time*.06+.3,layerAlpha.speed*.62);
+    }
+
+    // Timer view: one whale drifts gently in the right-side lane.
+    if (layerAlpha.timer > 0.01) {
+      for (const w of whales) {
+        w.driftPhase += motionDt * 0.10;
+        const laneCenter = (w.laneMin + w.laneMax) * 0.5;
+        const laneRadius = (w.laneMax - w.laneMin) * 0.5;
+        w.x = laneCenter + Math.sin(w.driftPhase) * laneRadius;
+      }
+      for (const whale of whales) drawWhale(whale, time, layerAlpha.timer);
+    }
+
+    const particleAlphaFactor = layerAlpha.tasks * 1.0 + layerAlpha.timer * 0.95 + layerAlpha.speed * 0.28;
+    ctx.save();
+    ctx.globalAlpha = particleAlphaFactor;
+    updateAndDrawParticles(motionDt, time, layerAlpha.speed > 0.7 ? 0.55 : 1);
+    ctx.restore();
+
+    rafId = requestAnimationFrame(frame);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = null;
+    } else if (rafId === null) {
+      lastFrame = performance.now();
+      rafId = requestAnimationFrame(frame);
+    }
+  });
+
+  if (!document.hidden) rafId = requestAnimationFrame(frame);
+
+  window.OceanFX = {
+    setView(view, immediate = false) {
+      activeView = view;
+      if (immediate) {
+        layerAlpha.tasks = view === 'tasks' ? 1 : 0;
+        layerAlpha.timer = view === 'timer' ? 1 : 0;
+        layerAlpha.speed = view === 'speed' ? 1 : 0;
+      }
+    },
+  };
+})();
+</script>
+  <script>
+// ===== tasks.js =====
+/**
+ * tasks.js — To-Do List with priorities, deadlines, notes, search, filter, sort & localStorage persistence.
+ */
+(function () {
+  const STORAGE_KEY = 'abyssal_tasks_v1';
+  const INIT_KEY = 'abyssal_tasks_init_v1';
+
+  const els = {
+    form: document.getElementById('taskForm'),
+    titleInput: document.getElementById('taskTitleInput'),
+    priorityInput: document.getElementById('taskPriorityInput'),
+    priorityPills: document.querySelectorAll('.priority-pill'),
+    dateInput: document.getElementById('taskDateInput'),
+    timeInput: document.getElementById('taskTimeInput'),
+    noteInput: document.getElementById('taskNoteInput'),
+    filterTabs: document.querySelectorAll('.filter-tab'),
+    searchInput: document.getElementById('taskSearchInput'),
+    sortSelect: document.getElementById('taskSortSelect'),
+    clearCompletedBtn: document.getElementById('clearCompletedBtn'),
+    taskList: document.getElementById('taskList'),
+    emptyState: document.getElementById('taskEmptyState'),
+    emptyTitle: document.getElementById('emptyStateTitle'),
+    emptyDesc: document.getElementById('emptyStateDesc'),
+    statActive: document.getElementById('statActive'),
+    statHigh: document.getElementById('statHigh'),
+    statDone: document.getElementById('statDone'),
+    statOverdueMeta: document.getElementById('statOverdueMeta'),
+    statDueTodayMeta: document.getElementById('statDueTodayMeta'),
+    navBadge: document.getElementById('navTaskBadge'),
+    // Edit modal
+    editBackdrop: document.getElementById('editModalBackdrop'),
+    editModal: document.getElementById('editModal'),
+    editCloseBtn: document.getElementById('editModalCloseBtn'),
+    editCancelBtn: document.getElementById('editCancelBtn'),
+    editForm: document.getElementById('editTaskForm'),
+    editId: document.getElementById('editTaskId'),
+    editTitle: document.getElementById('editTaskTitle'),
+    editPriority: document.getElementById('editTaskPriority'),
+    editDate: document.getElementById('editTaskDate'),
+    editTime: document.getElementById('editTaskTime'),
+    editNote: document.getElementById('editTaskNote'),
+  };
+
+  let tasks = [];
+  let currentFilter = 'all';
+  let searchQuery = '';
+  let sortMode = 'priority';
+
+  function formatDateISO(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function loadTasks() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        tasks = JSON.parse(raw);
+        return;
+      }
+    } catch (_) {
+      tasks = [];
+    }
+
+    if (!localStorage.getItem(INIT_KEY)) {
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+      const nextWeek = new Date(today);
+      nextWeek.setDate(today.getDate() + 4);
+
+      tasks = [
+        {
+          id: cryptoId(),
+          title: 'Finish project presentation deck',
+          note: 'Review charts and final summary slide before meeting',
+          priority: 'high',
+          dueDate: formatDateISO(today),
+          dueTime: '18:00',
+          completed: false,
+          createdAt: Date.now() - 3600_000 * 3,
+        },
+        {
+          id: cryptoId(),
+          title: 'Deep focus study session (25 min)',
+          note: 'Use the Timer view to stay locked in',
+          priority: 'medium',
+          dueDate: formatDateISO(tomorrow),
+          dueTime: '10:30',
+          completed: false,
+          createdAt: Date.now() - 3600_000 * 2,
+        },
+        {
+          id: cryptoId(),
+          title: 'Check evening internet speed stability',
+          note: 'Open Network Speed from the corner menu',
+          priority: 'low',
+          dueDate: formatDateISO(nextWeek),
+          dueTime: '',
+          completed: false,
+          createdAt: Date.now() - 3600_000,
+        },
+      ];
+      localStorage.setItem(INIT_KEY, '1');
+      saveTasks();
+    }
+  }
+
+  function saveTasks() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    } catch (_) {
+      // ignore storage quota errors
+    }
+  }
+
+  function cryptoId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return `t_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function getDeadlineInfo(task) {
+    if (!task.dueDate) return { ts: Infinity, state: 'none', label: '' };
+    const timePart = task.dueTime || '23:59';
+    const due = new Date(`${task.dueDate}T${timePart}:00`);
+    const now = new Date();
+    const todayStr = formatDateISO(now);
+    const tomorrow = new Date(now);
+    tomorrow.setDate(now.getDate() + 1);
+    const tomorrowStr = formatDateISO(tomorrow);
+
+    const timeLabel = task.dueTime ? ` · ${task.dueTime}` : '';
+    if (task.completed) {
+      return {
+        ts: due.getTime(),
+        state: 'done',
+        label: due.toLocaleDateString([], { month: 'short', day: 'numeric' }) + timeLabel,
+      };
+    }
+
+    if (due.getTime() < now.getTime()) {
+      return {
+        ts: due.getTime(),
+        state: 'overdue',
+        label: `Overdue · ${due.toLocaleDateString([], { month: 'short', day: 'numeric' })}${timeLabel}`,
+      };
+    }
+
+    if (task.dueDate === todayStr) {
+      return {
+        ts: due.getTime(),
+        state: 'today',
+        label: `Today${timeLabel}`,
+      };
+    }
+
+    if (task.dueDate === tomorrowStr) {
+      return {
+        ts: due.getTime(),
+        state: 'upcoming',
+        label: `Tomorrow${timeLabel}`,
+      };
+    }
+
+    return {
+      ts: due.getTime(),
+      state: 'upcoming',
+      label: due.toLocaleDateString([], { month: 'short', day: 'numeric' }) + timeLabel,
+    };
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function updateStats() {
+    const active = tasks.filter((t) => !t.completed);
+    const done = tasks.filter((t) => t.completed);
+    const highActive = active.filter((t) => t.priority === 'high');
+    const overdue = active.filter((t) => getDeadlineInfo(t).state === 'overdue');
+    const today = active.filter((t) => getDeadlineInfo(t).state === 'today');
+
+    els.statActive.textContent = pad2(active.length);
+    els.statHigh.textContent = pad2(highActive.length);
+    els.statDone.textContent = pad2(done.length);
+
+    els.statOverdueMeta.textContent = overdue.length ? `${overdue.length} overdue` : 'All on track';
+    els.statDueTodayMeta.textContent = `${today.length} due today`;
+
+    if (els.navBadge) {
+      els.navBadge.textContent = `${active.length} open`;
+    }
+  }
+
+  const PRIO_RANK = { high: 0, medium: 1, low: 2 };
+
+  function getFilteredTasks() {
+    const q = searchQuery.trim().toLowerCase();
+    const list = tasks.filter((t) => {
+      const dl = getDeadlineInfo(t);
+      if (currentFilter === 'active' && t.completed) return false;
+      if (currentFilter === 'completed' && !t.completed) return false;
+      if (currentFilter === 'high' && (t.priority !== 'high' || t.completed)) return false;
+      if (currentFilter === 'today' && (dl.state !== 'today' || t.completed)) return false;
+      if (currentFilter === 'overdue' && (dl.state !== 'overdue' || t.completed)) return false;
+      if (q) {
+        const hay = `${t.title} ${t.note || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    list.sort((a, b) => {
+      if (a.completed !== b.completed) return a.completed ? 1 : -1;
+      if (sortMode === 'priority') {
+        const p = PRIO_RANK[a.priority] - PRIO_RANK[b.priority];
+        if (p !== 0) return p;
+        return getDeadlineInfo(a).ts - getDeadlineInfo(b).ts;
+      }
+      if (sortMode === 'deadline') {
+        const d = getDeadlineInfo(a).ts - getDeadlineInfo(b).ts;
+        if (d !== 0) return d;
+        return PRIO_RANK[a.priority] - PRIO_RANK[b.priority];
+      }
+      if (sortMode === 'title') {
+        return a.title.localeCompare(b.title);
+      }
+      return b.createdAt - a.createdAt;
+    });
+
+    return list;
+  }
+
+  function render() {
+    updateStats();
+    const visible = getFilteredTasks();
+    els.taskList.innerHTML = '';
+
+    if (!visible.length) {
+      els.emptyState.hidden = false;
+      if (searchQuery.trim()) {
+        els.emptyTitle.textContent = 'No matching tasks';
+        els.emptyDesc.textContent = 'Try adjusting your search or filter selection.';
+      } else if (currentFilter === 'overdue') {
+        els.emptyTitle.textContent = 'Zero overdue tasks';
+        els.emptyDesc.textContent = 'Smooth sailing — you are ahead of schedule.';
+      } else if (currentFilter === 'completed') {
+        els.emptyTitle.textContent = 'No completed tasks yet';
+        els.emptyDesc.textContent = 'Check off a task to see it archived here.';
+      } else {
+        els.emptyTitle.textContent = 'Calm waters ahead';
+        els.emptyDesc.textContent = 'Add your first task above.';
+      }
+      return;
+    }
+
+    els.emptyState.hidden = true;
+    const frag = document.createDocumentFragment();
+
+    for (const task of visible) {
+      const dl = getDeadlineInfo(task);
+      const item = document.createElement('article');
+      item.className = `task-item tilt-card${task.completed ? ' is-completed' : ''}`;
+      item.dataset.id = task.id;
+      item.dataset.priority = task.priority;
+      item.dataset.tiltStrength = '4';
+
+      const prioLabel = task.priority.charAt(0).toUpperCase() + task.priority.slice(1);
+      const deadlineBadge =
+        dl.state !== 'none'
+          ? `<span class="badge badge--deadline${dl.state === 'overdue' ? ' badge--overdue' : dl.state === 'today' ? ' badge--today' : ''}">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.3" />
+                <path d="M5 1.8v2.4M11 1.8v2.4M2 6.5h12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+              </svg>
+              ${escapeHtml(dl.label)}
+            </span>`
+          : '';
+
+      item.innerHTML = `
+        <span class="card-glare" aria-hidden="true"></span>
+        <button type="button" class="task-check" data-action="toggle" aria-label="${task.completed ? 'Mark task incomplete' : 'Mark task complete'}">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="task-content">
+          <div class="task-title-row">
+            <span class="task-title">${escapeHtml(task.title)}</span>
+          </div>
+          ${task.note ? `<p class="task-note">${escapeHtml(task.note)}</p>` : ''}
+          <div class="task-badges">
+            <span class="badge badge--${task.priority}">${prioLabel}</span>
+            ${deadlineBadge}
+          </div>
+        </div>
+        <div class="task-actions">
+          <button type="button" class="task-action-btn" data-action="edit" aria-label="Edit task" title="Edit">
+            <svg viewBox="0 0 18 18" fill="none">
+              <path d="M12.4 3.1l2.5 2.5-8.6 8.6-3.1.6.6-3.1 8.6-8.6z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <button type="button" class="task-action-btn" data-action="delete" aria-label="Delete task" title="Delete">
+            <svg viewBox="0 0 18 18" fill="none">
+              <path d="M4 5.2h10M7.2 3.2h3.6M5.4 5.2l.6 9.2a1.2 1.2 0 0 0 1.2 1.1h3.6a1.2 1.2 0 0 0 1.2-1.1l.6-9.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      `;
+
+      frag.appendChild(item);
+    }
+
+    els.taskList.appendChild(frag);
+    if (window.TiltFX) window.TiltFX.scan(els.taskList);
+  }
+
+  // Priority pills
+  els.priorityPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      els.priorityPills.forEach((p) => p.classList.remove('is-selected'));
+      pill.classList.add('is-selected');
+      els.priorityInput.value = pill.dataset.priority;
+    });
+  });
+
+  function addTask() {
+    const title = els.titleInput.value.trim();
+    if (!title) {
+      els.titleInput.focus();
+      window.showToast && window.showToast('Type a task first');
+      return;
+    }
+
+    const newTask = {
+      id: cryptoId(),
+      title,
+      note: els.noteInput ? els.noteInput.value.trim() : '',
+      priority: els.priorityInput ? (els.priorityInput.value || 'medium') : 'medium',
+      dueDate: els.dateInput ? (els.dateInput.value || '') : '',
+      dueTime: els.timeInput ? (els.timeInput.value || '') : '',
+      completed: false,
+      createdAt: Date.now(),
+    };
+
+    tasks.unshift(newTask);
+    currentFilter = 'all';
+    els.filterTabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.filter === 'all'));
+    searchQuery = '';
+    els.searchInput.value = '';
+    saveTasks();
+    render();
+
+    els.titleInput.value = '';
+    if (els.noteInput) els.noteInput.value = '';
+    els.titleInput.focus();
+    window.showToast && window.showToast('Task added');
+  }
+
+  const addButton = document.getElementById('taskSubmitBtn');
+  addButton?.addEventListener('click', (e) => {
+    e.preventDefault();
+    addTask();
+  });
+  els.titleInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    addTask();
+  });
+  els.form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    addTask();
+  });
+
+  // List actions
+  els.taskList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const card = btn.closest('.task-item');
+    if (!card) return;
+    const id = card.dataset.id;
+    const task = tasks.find((t) => t.id === id);
+    if (!task) return;
+
+    const action = btn.dataset.action;
+    if (action === 'toggle') {
+      task.completed = !task.completed;
+      saveTasks();
+      render();
+      window.showToast && window.showToast(task.completed ? 'Task completed' : 'Task reopened');
+    } else if (action === 'delete') {
+      tasks = tasks.filter((t) => t.id !== id);
+      saveTasks();
+      render();
+      window.showToast && window.showToast('Task removed');
+    } else if (action === 'edit') {
+      openEditModal(task);
+    }
+  });
+
+  // Filters, search, sort, clear completed
+  els.filterTabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      els.filterTabs.forEach((t) => t.classList.remove('is-active'));
+      tab.classList.add('is-active');
+      currentFilter = tab.dataset.filter;
+      render();
+    });
+  });
+
+  els.searchInput.addEventListener('input', () => {
+    searchQuery = els.searchInput.value;
+    render();
+  });
+
+  els.sortSelect.addEventListener('change', () => {
+    sortMode = els.sortSelect.value;
+    render();
+  });
+
+  els.clearCompletedBtn.addEventListener('click', () => {
+    const before = tasks.length;
+    tasks = tasks.filter((t) => !t.completed);
+    const removed = before - tasks.length;
+    if (removed > 0) {
+      saveTasks();
+      render();
+      window.showToast && window.showToast(`Cleared ${removed} completed task${removed > 1 ? 's' : ''}`);
+    } else {
+      window.showToast && window.showToast('No completed tasks to clear');
+    }
+  });
+
+  // Edit modal
+  function openEditModal(task) {
+    els.editId.value = task.id;
+    els.editTitle.value = task.title;
+    els.editPriority.value = task.priority;
+    els.editDate.value = task.dueDate || '';
+    els.editTime.value = task.dueTime || '';
+    els.editNote.value = task.note || '';
+    els.editBackdrop.hidden = false;
+    els.editModal.hidden = false;
+    els.editTitle.focus();
+  }
+
+  function closeEditModal() {
+    els.editBackdrop.hidden = true;
+    els.editModal.hidden = true;
+  }
+
+  els.editCloseBtn.addEventListener('click', closeEditModal);
+  els.editCancelBtn.addEventListener('click', closeEditModal);
+  els.editBackdrop.addEventListener('click', closeEditModal);
+
+  els.editForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = els.editId.value;
+    const task = tasks.find((t) => t.id === id);
+    if (!task) return;
+    task.title = els.editTitle.value.trim() || task.title;
+    task.priority = els.editPriority.value;
+    task.dueDate = els.editDate.value;
+    task.dueTime = els.editTime.value;
+    task.note = els.editNote.value.trim();
+    saveTasks();
+    render();
+    closeEditModal();
+    window.showToast && window.showToast('Task updated');
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !els.editModal.hidden) {
+      closeEditModal();
+    }
+  });
+
+  loadTasks();
+  render();
+
+  // Refresh relative deadline labels every minute
+  setInterval(render, 60_000);
+})();
+
+  </script>
+  <script>
+// ===== timer.js =====
+/**
+ * timer.js — Deep-ocean Timer & Stopwatch with Start/Stop/Reset/Lap, radial SVG progress ring,
+ * presets, live corner indicator chip, and optional Web Audio completion chime.
+ */
+(function () {
+  const RING_CIRCUMFERENCE = 2 * Math.PI * 122; // ~766.55
+
+  const els = {
+    viewTitle: document.getElementById('timerViewTitle'),
+    modeBtns: document.querySelectorAll('[data-timer-mode]'),
+    soundBtn: document.getElementById('soundToggleBtn'),
+    soundOnIcon: document.getElementById('soundOnIcon'),
+    soundOffIcon: document.getElementById('soundOffIcon'),
+    chronoCard: document.querySelector('.chrono-card'),
+    ring: document.getElementById('chronoRingProgress'),
+    status: document.getElementById('chronoStatus'),
+    display: document.getElementById('chronoDisplay'),
+    sub: document.getElementById('chronoSub'),
+    configPanel: document.getElementById('timerConfigPanel'),
+    durHours: document.getElementById('durHours'),
+    durMinutes: document.getElementById('durMinutes'),
+    durSeconds: document.getElementById('durSeconds'),
+    presetChips: document.querySelectorAll('.preset-chip'),
+    startBtn: document.getElementById('chronoStartBtn'),
+    stopBtn: document.getElementById('chronoStopBtn'),
+    lapBtn: document.getElementById('chronoLapBtn'),
+    resetBtn: document.getElementById('chronoResetBtn'),
+    lapsPanel: document.getElementById('lapsPanel'),
+    lapsCount: document.getElementById('lapsCount'),
+    lapsList: document.getElementById('lapsList'),
+    liveChip: document.getElementById('liveTimerChip'),
+    liveChipText: document.getElementById('liveTimerChipText'),
+    navBadge: document.getElementById('navTimerBadge'),
+  };
+
+  let mode = 'timer'; // 'timer' | 'stopwatch'
+  let soundEnabled = true;
+  let rafId = null;
+
+  // Timer state
+  let timerTotalMs = 5 * 60 * 1000;
+  let timerRemainingMs = timerTotalMs;
+  let timerRunning = false;
+  let timerEndPerf = 0;
+
+  // Stopwatch state
+  let swElapsedMs = 0;
+  let swRunning = false;
+  let swStartPerf = 0;
+  let laps = [];
+
+  function pad2(n) {
+    return String(Math.floor(n)).padStart(2, '0');
+  }
+
+  function formatTimer(ms) {
+    const clamped = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(clamped / 3600);
+    const m = Math.floor((clamped % 3600) / 60);
+    const s = clamped % 60;
+    return h > 0 ? `${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(m)}:${pad2(s)}`;
+  }
+
+  function formatStopwatch(ms) {
+    const total = Math.max(0, ms);
+    const h = Math.floor(total / 3_600_000);
+    const m = Math.floor((total % 3_600_000) / 60_000);
+    const s = Math.floor((total % 60_000) / 1000);
+    const cs = Math.floor((total % 1000) / 10);
+    return h > 0 ? `${pad2(h)}:${pad2(m)}:${pad2(s)}.${pad2(cs)}` : `${pad2(m)}:${pad2(s)}.${pad2(cs)}`;
+  }
+
+  function playChime() {
+    if (!soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + i * 0.16;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 1.1);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 1.15);
+      });
+    } catch (_) {
+      // Audio blocked or unavailable
+    }
+  }
+
+  function setRingFraction(frac) {
+    const f = Math.min(1, Math.max(0, frac));
+    els.ring.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - f)}`;
+  }
+
+  function syncLiveIndicators() {
+    const anyRunning = timerRunning || swRunning;
+    if (anyRunning) {
+      const label = mode === 'timer'
+        ? formatTimer(timerRemainingMs)
+        : formatStopwatch(swElapsedMs).split('.')[0];
+      els.liveChip.hidden = document.body.dataset.view === 'timer';
+      els.liveChipText.textContent = label;
+      if (els.navBadge) els.navBadge.textContent = label;
+    } else {
+      els.liveChip.hidden = true;
+      if (els.navBadge) els.navBadge.textContent = 'Ready';
+    }
+  }
+
+  function renderDisplay() {
+    if (mode === 'timer') {
+      els.display.classList.remove('is-stopwatch');
+      els.display.textContent = formatTimer(timerRemainingMs);
+      setRingFraction(timerTotalMs > 0 ? timerRemainingMs / timerTotalMs : 0);
+      els.startBtn.disabled = timerRunning || timerTotalMs <= 0;
+      els.stopBtn.disabled = !timerRunning;
+    } else {
+      els.display.classList.add('is-stopwatch');
+      els.display.textContent = formatStopwatch(swElapsedMs);
+      // Smooth 60-second sweeping ring for stopwatch
+      const secFrac = (swElapsedMs % 60_000) / 60_000;
+      setRingFraction(swElapsedMs === 0 ? 1 : secFrac);
+      els.startBtn.disabled = swRunning;
+      els.stopBtn.disabled = !swRunning;
+      els.lapBtn.disabled = !swRunning && swElapsedMs === 0;
+    }
+    syncLiveIndicators();
+  }
+
+  function tick() {
+    const now = performance.now();
+
+    if (mode === 'timer' && timerRunning) {
+      timerRemainingMs = Math.max(0, timerEndPerf - now);
+      if (timerRemainingMs <= 0) {
+        timerRunning = false;
+        els.status.textContent = 'COMPLETE';
+        els.sub.textContent = 'Focus session finished';
+        els.chronoCard.classList.add('is-complete');
+        playChime();
+        window.showToast && window.showToast('Timer complete!');
+      }
+    }
+
+    if (mode === 'stopwatch' && swRunning) {
+      swElapsedMs = now - swStartPerf;
+    }
+
+    renderDisplay();
+
+    if (timerRunning || swRunning) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+    }
+  }
+
+  function ensureLoop() {
+    if (rafId === null) {
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  function applyDurationFromInputs() {
+    const h = Math.min(23, Math.max(0, parseInt(els.durHours.value, 10) || 0));
+    const m = Math.min(59, Math.max(0, parseInt(els.durMinutes.value, 10) || 0));
+    const s = Math.min(59, Math.max(0, parseInt(els.durSeconds.value, 10) || 0));
+    els.durHours.value = h;
+    els.durMinutes.value = m;
+    els.durSeconds.value = s;
+
+    const totalSec = h * 3600 + m * 60 + s;
+    timerTotalMs = totalSec * 1000;
+    timerRemainingMs = timerTotalMs;
+    timerRunning = false;
+    els.chronoCard.classList.remove('is-complete');
+    els.status.textContent = totalSec > 0 ? 'READY' : 'SET TIME';
+    els.sub.textContent = totalSec > 0 ? 'Press Start to dive in' : 'Enter at least 1 second';
+
+    els.presetChips.forEach((chip) => {
+      chip.classList.toggle('is-selected', Number(chip.dataset.preset) === totalSec);
+    });
+
+    renderDisplay();
+  }
+
+  function setMode(nextMode) {
+    if (mode === nextMode) return;
+    // Stop active loop cleanly when changing mode so display stays intuitive
+    timerRunning = false;
+    swRunning = false;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+
+    mode = nextMode;
+    els.chronoCard.classList.remove('is-complete');
+    els.modeBtns.forEach((btn) => {
+      const active = btn.dataset.timerMode === mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    const isTimer = mode === 'timer';
+    els.viewTitle.textContent = isTimer ? 'Timer' : 'Stopwatch';
+    els.configPanel.hidden = !isTimer;
+    els.lapBtn.hidden = isTimer;
+    els.lapsPanel.hidden = isTimer || laps.length === 0;
+    els.status.textContent = 'READY';
+    els.sub.textContent = isTimer ? 'Set duration or pick a preset' : 'Track elapsed time & laps';
+
+    renderDisplay();
+  }
+
+  function start() {
+    els.chronoCard.classList.remove('is-complete');
+    if (mode === 'timer') {
+      if (timerRemainingMs <= 0) {
+        if (timerTotalMs <= 0) return;
+        timerRemainingMs = timerTotalMs;
+      }
+      timerRunning = true;
+      timerEndPerf = performance.now() + timerRemainingMs;
+      els.status.textContent = 'RUNNING';
+      els.sub.textContent = 'Swimming steady through your focus block';
+    } else {
+      swRunning = true;
+      swStartPerf = performance.now() - swElapsedMs;
+      els.status.textContent = 'RUNNING';
+      els.sub.textContent = 'Tap Lap to split or Stop to pause';
+    }
+    ensureLoop();
+    renderDisplay();
+  }
+
+  function stop() {
+    if (mode === 'timer' && timerRunning) {
+      timerRemainingMs = Math.max(0, timerEndPerf - performance.now());
+      timerRunning = false;
+      els.status.textContent = 'PAUSED';
+      els.sub.textContent = 'Paused — press Start to resume';
+    } else if (mode === 'stopwatch' && swRunning) {
+      swElapsedMs = performance.now() - swStartPerf;
+      swRunning = false;
+      els.status.textContent = 'STOPPED';
+      els.sub.textContent = 'Paused — press Start to continue';
+    }
+    renderDisplay();
+  }
+
+  function reset() {
+    els.chronoCard.classList.remove('is-complete');
+    if (mode === 'timer') {
+      timerRunning = false;
+      timerRemainingMs = timerTotalMs;
+      els.status.textContent = 'READY';
+      els.sub.textContent = 'Set duration or pick a preset';
+    } else {
+      swRunning = false;
+      swElapsedMs = 0;
+      laps = [];
+      renderLaps();
+      els.status.textContent = 'READY';
+      els.sub.textContent = 'Track elapsed time & laps';
+    }
+    renderDisplay();
+  }
+
+  function recordLap() {
+    if (mode !== 'stopwatch' || swElapsedMs === 0) return;
+    const prev = laps.length ? laps[0].total : 0;
+    const lapObj = {
+      num: laps.length + 1,
+      total: swElapsedMs,
+      delta: swElapsedMs - prev,
+    };
+    laps.unshift(lapObj);
+    renderLaps();
+  }
+
+  function renderLaps() {
+    els.lapsPanel.hidden = mode !== 'stopwatch' || laps.length === 0;
+    els.lapsCount.textContent = `${laps.length} lap${laps.length === 1 ? '' : 's'}`;
+    els.lapsList.innerHTML = laps
+      .map(
+        (l) => `
+      <li class="lap-row">
+        <span class="lap-index">LAP ${pad2(l.num)}</span>
+        <span class="lap-delta">+${formatStopwatch(l.delta)}</span>
+        <span class="lap-total">${formatStopwatch(l.total)}</span>
+      </li>`
+      )
+      .join('');
+  }
+
+  // Event wiring
+  els.modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => setMode(btn.dataset.timerMode));
+  });
+
+  [els.durHours, els.durMinutes, els.durSeconds].forEach((input) => {
+    input.addEventListener('change', applyDurationFromInputs);
+  });
+
+  els.presetChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const sec = Number(chip.dataset.preset);
+      els.durHours.value = Math.floor(sec / 3600);
+      els.durMinutes.value = Math.floor((sec % 3600) / 60);
+      els.durSeconds.value = sec % 60;
+      applyDurationFromInputs();
+    });
+  });
+
+  els.startBtn.addEventListener('click', start);
+  els.stopBtn.addEventListener('click', stop);
+  els.resetBtn.addEventListener('click', reset);
+  els.lapBtn.addEventListener('click', recordLap);
+
+  els.soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    els.soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+    els.soundOnIcon.hidden = !soundEnabled;
+    els.soundOffIcon.hidden = soundEnabled;
+    window.showToast && window.showToast(soundEnabled ? 'Chime enabled' : 'Chime muted');
+  });
+
+  els.liveChip.addEventListener('click', () => {
+    window.AppRouter && window.AppRouter.switchView('timer');
+  });
+
+  window.TimerModule = {
+    syncVisibility() {
+      syncLiveIndicators();
+    },
+  };
+
+  renderDisplay();
+})();
+
+  </script>
+  <script>
+// ===== speed.js =====
+/**
+ * speed.js — Clean fast.com-inspired real browser network speed test.
+ * Uses Cloudflare first, with a capped HTTPBin fallback when the primary endpoint is blocked.
+ */
+(function () {
+  const DOWN_URL = 'https://speed.cloudflare.com/__down';
+  const UP_URL = 'https://speed.cloudflare.com/__up';
+  const TEST_SERVERS = [
+    {
+      name: 'Cloudflare Edge',
+      downloadUrl: (bytes, token) => `${DOWN_URL}?bytes=${bytes}&t=${token}`,
+      uploadUrl: UP_URL,
+      durationMs: 7000,
+      workers: 3,
+      probeCount: 6,
+      maxDownloadBytes: Infinity,
+      downloadChunkBytes: null,
+      uploadBytes: null,
+    },
+    {
+      name: 'HTTPBin Backup',
+      downloadUrl: (bytes, token) => `https://httpbin.org/bytes/${bytes}?t=${token}`,
+      uploadUrl: 'https://httpbin.org/status/204',
+      durationMs: 8000,
+      workers: 1,
+      probeCount: 3,
+      maxDownloadBytes: 4_000_000,
+      downloadChunkBytes: 1_000_000,
+      uploadBytes: 500_000,
+    },
+  ];
+
+  const els = {
+    value: document.getElementById('speedValue'),
+    unit: document.getElementById('speedUnit'),
+    phase: document.getElementById('speedPhase'),
+    progressFill: document.getElementById('speedProgressFill'),
+    startBtn: document.getElementById('speedStartBtn'),
+    iconRefresh: document.getElementById('speedIconRefresh'),
+    iconStop: document.getElementById('speedIconStop'),
+    hint: document.getElementById('speedActionHint'),
+    error: document.getElementById('speedError'),
+    moreBtn: document.getElementById('speedMoreBtn'),
+    details: document.getElementById('speedDetails'),
+    detailDownload: document.getElementById('detailDownload'),
+    detailUpload: document.getElementById('detailUpload'),
+    detailLatency: document.getElementById('detailLatency'),
+    detailJitter: document.getElementById('detailJitter'),
+    metaLine: document.getElementById('speedMetaLine'),
+    navBadge: document.getElementById('navSpeedBadge'),
+  };
+
+  let controller = null;
+  let running = false;
+  let displayedSpeed = 0;
+  let targetSpeed = 0;
+  let counterRaf = null;
+  let autoStarted = false;
+  let activeServer = TEST_SERVERS[0];
+
+  function formatMbps(val) {
+    if (!Number.isFinite(val) || val <= 0) return '0';
+    return Math.round(val).toString();
+  }
+
+  function animateCounter() {
+    displayedSpeed += (targetSpeed - displayedSpeed) * 0.18;
+    if (Math.abs(targetSpeed - displayedSpeed) < 0.05) {
+      displayedSpeed = targetSpeed;
+    }
+    els.value.textContent = formatMbps(displayedSpeed);
+    if (Math.abs(targetSpeed - displayedSpeed) >= 0.05 || running) {
+      counterRaf = requestAnimationFrame(animateCounter);
+    } else {
+      counterRaf = null;
+    }
+  }
+
+  function setSpeedDisplay(mbps, instant = false) {
+    targetSpeed = Math.max(0, mbps);
+    if (instant) {
+      displayedSpeed = targetSpeed;
+      els.value.textContent = mbps > 0 ? formatMbps(mbps) : '0';
+    } else if (counterRaf === null) {
+      counterRaf = requestAnimationFrame(animateCounter);
+    }
+  }
+
+  function setProgress(pct) {
+    els.progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  }
+
+  function setRunningUI(isRunning) {
+    running = isRunning;
+    els.startBtn.classList.toggle('is-testing', isRunning);
+    els.startBtn.setAttribute('aria-label', isRunning ? 'Stop speed test' : 'Start speed test');
+    els.hint.textContent = isRunning ? 'Click to stop test' : 'Click to test again';
+    els.value.classList.toggle('is-testing', isRunning);
+  }
+
+  async function measureLatency(signal) {
+    const samples = [];
+    for (let i = 0; i < activeServer.probeCount; i++) {
+      const t0 = performance.now();
+      const res = await fetch(activeServer.downloadUrl(0, `${Date.now()}_${i}`), {
+        cache: 'no-store',
+        signal,
+      });
+      if (!res.ok) throw new Error(`${activeServer.name} returned HTTP ${res.status}`);
+      await res.arrayBuffer();
+      const dt = performance.now() - t0;
+      if (i > 0) samples.push(dt); // Discard first cold handshake
+    }
+    const avg = samples.reduce((a, b) => a + b, 0) / samples.length;
+    const min = Math.min(...samples);
+    let jitterSum = 0;
+    for (let i = 1; i < samples.length; i++) {
+      jitterSum += Math.abs(samples[i] - samples[i - 1]);
+    }
+    const jitter = samples.length > 1 ? jitterSum / (samples.length - 1) : 0;
+    return { latency: Math.round(min * 0.65 + avg * 0.35), jitter: Math.round(jitter * 10) / 10 };
+  }
+
+  async function downloadStream(bytes, signal, onChunk) {
+    const res = await fetch(activeServer.downloadUrl(bytes, `${Date.now()}_${Math.random()}`), {
+      cache: 'no-store',
+      signal,
+    });
+    if (!res.ok) throw new Error(`${activeServer.name} download returned HTTP ${res.status}`);
+    if (!res.body) {
+      const buf = await res.arrayBuffer();
+      onChunk(buf.byteLength);
+      return;
+    }
+    const reader = res.body.getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      onChunk(value.byteLength);
+    }
+  }
+
+  async function measureDownload(signal) {
+    const startTime = performance.now();
+    let totalBytes = 0;
+    const samples = [];
+    let lastSampleTime = startTime;
+    let lastSampleBytes = 0;
+
+    // Warm-up probe to gauge link tier quickly
+    const warmStart = performance.now();
+    await downloadStream(1_000_000, signal, (n) => {
+      totalBytes += n;
+    });
+    const warmDur = Math.max(0.05, (performance.now() - warmStart) / 1000);
+    const estMbps = (1_000_000 * 8) / warmDur / 1_000_000;
+    setSpeedDisplay(estMbps);
+    els.detailDownload.textContent = `${formatMbps(estMbps)} Mbps`;
+
+    // Choose payload size appropriate for connection speed
+    const chunkBytes = activeServer.downloadChunkBytes ||
+      (estMbps > 80 ? 25_000_000 : estMbps > 20 ? 10_000_000 : 4_000_000);
+    const testDurationMs = activeServer.durationMs;
+    const maxDownloadBytes = activeServer.maxDownloadBytes;
+    const phaseStart = performance.now();
+    totalBytes = 0;
+    lastSampleTime = phaseStart;
+    lastSampleBytes = 0;
+
+    const record = (n) => {
+      totalBytes += n;
+      const now = performance.now();
+      const elapsedWindow = (now - lastSampleTime) / 1000;
+      if (elapsedWindow >= 0.22) {
+        const instMbps = ((totalBytes - lastSampleBytes) * 8) / elapsedWindow / 1_000_000;
+        samples.push(instMbps);
+        const avgMbps = (totalBytes * 8) / Math.max(0.05, (now - phaseStart) / 1000) / 1_000_000;
+        // Blend for responsive fast.com-like feel
+        const blended = instMbps * 0.45 + avgMbps * 0.55;
+        setSpeedDisplay(blended);
+        els.detailDownload.textContent = `${formatMbps(blended)} Mbps`;
+        lastSampleTime = now;
+        lastSampleBytes = totalBytes;
+        setProgress(16 + Math.min(54, ((now - phaseStart) / testDurationMs) * 54));
+      }
+    };
+
+    const phaseController = new AbortController();
+    const abortPhase = () => phaseController.abort();
+    if (signal.aborted) phaseController.abort();
+    else signal.addEventListener('abort', abortPhase, { once: true });
+
+    const workers = Array.from({ length: activeServer.workers }, async () => {
+      while (
+        performance.now() - phaseStart < testDurationMs &&
+        !phaseController.signal.aborted &&
+        totalBytes < maxDownloadBytes
+      ) {
+        const requestBytes = Math.min(chunkBytes, maxDownloadBytes - totalBytes);
+        await downloadStream(requestBytes, phaseController.signal, record);
+      }
+    });
+
+    let timeoutId;
+    const workerResults = await Promise.race([
+      Promise.allSettled(workers),
+      new Promise((resolve) => {
+        timeoutId = setTimeout(() => resolve(null), testDurationMs + 2500);
+      }),
+    ]);
+    clearTimeout(timeoutId);
+    phaseController.abort();
+    signal.removeEventListener('abort', abortPhase);
+    if (signal.aborted) {
+      const abortError = new Error('Speed test stopped');
+      abortError.name = 'AbortError';
+      throw abortError;
+    }
+    const workerError = workerResults?.find(
+      (result) => result.status === 'rejected' && result.reason?.name !== 'AbortError'
+    );
+    if (workerError) throw workerError.reason;
+
+    const totalDur = Math.max(0.1, (performance.now() - phaseStart) / 1000);
+    const overallMbps = (totalBytes * 8) / totalDur / 1_000_000;
+
+    // Trimmed mean of steady-state samples for accuracy
+    if (samples.length >= 4) {
+      const sorted = [...samples].sort((a, b) => a - b);
+      const cut = Math.floor(sorted.length * 0.15);
+      const trimmed = sorted.slice(cut, sorted.length - cut);
+      const trimmedAvg = trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
+      return Math.max(overallMbps, trimmedAvg) * 0.6 + overallMbps * 0.4;
+    }
+    return overallMbps > 0 ? overallMbps : estMbps;
+  }
+
+  async function measureUpload(signal, refDownMbps) {
+    const payloadSize = activeServer.uploadBytes ||
+      (refDownMbps > 50 ? 4_000_000 : refDownMbps > 15 ? 2_000_000 : 1_000_000);
+    const payload = new Uint8Array(payloadSize);
+    const speeds = [];
+
+    for (let i = 0; i < 3; i++) {
+      if (signal.aborted) break;
+      const t0 = performance.now();
+      const res = await fetch(activeServer.uploadUrl, {
+        method: 'POST',
+        body: payload,
+        headers: { 'Content-Type': 'application/octet-stream' },
+        cache: 'no-store',
+        signal,
+      });
+      if (!res.ok) throw new Error(`${activeServer.name} upload returned HTTP ${res.status}`);
+      await res.text();
+      const dt = Math.max(0.05, (performance.now() - t0) / 1000);
+      const mbps = (payloadSize * 8) / dt / 1_000_000;
+      speeds.push(mbps);
+      const avg = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+      els.detailUpload.textContent = `${formatMbps(avg)} Mbps`;
+      setProgress(74 + ((i + 1) / 3) * 24);
+    }
+    return speeds.length ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
+  }
+
+  async function startTest() {
+    if (running) {
+      stopTest();
+      return;
+    }
+
+    controller = new AbortController();
+    const { signal } = controller;
+
+    els.error.hidden = true;
+    els.detailDownload.textContent = 'Testing...';
+    els.detailUpload.textContent = 'Waiting...';
+    els.detailLatency.textContent = 'Testing...';
+    els.detailJitter.textContent = 'Testing...';
+    els.phase.textContent = 'Measuring latency...';
+    els.metaLine.textContent = 'Server: Finding a reachable test endpoint...';
+    setSpeedDisplay(0, true);
+    setProgress(4);
+    setRunningUI(true);
+
+    try {
+      const failures = [];
+      for (let i = 0; i < TEST_SERVERS.length; i++) {
+        activeServer = TEST_SERVERS[i];
+        if (i > 0) {
+          setSpeedDisplay(0, true);
+          els.detailDownload.textContent = 'Testing...';
+          els.detailUpload.textContent = 'Waiting...';
+          els.detailLatency.textContent = 'Testing...';
+          els.detailJitter.textContent = 'Testing...';
+          setProgress(4);
+          els.phase.textContent = 'Primary test server unavailable; trying backup...';
+          els.metaLine.textContent = `Server: ${activeServer.name} · Retrying`;
+        }
+
+        try {
+          const { latency, jitter } = await measureLatency(signal);
+          els.detailLatency.textContent = `${latency} ms`;
+          els.detailJitter.textContent = `${jitter} ms`;
+          setProgress(15);
+
+          els.phase.textContent = 'Measuring download speed...';
+          els.metaLine.textContent = `Server: ${activeServer.name} · Downloading`;
+          const downMbps = await measureDownload(signal);
+          setSpeedDisplay(downMbps);
+          els.detailDownload.textContent = `${formatMbps(downMbps)} Mbps`;
+          setProgress(72);
+
+          els.phase.textContent = 'Measuring upload speed...';
+          els.metaLine.textContent = `Server: ${activeServer.name} · Uploading`;
+          const upMbps = await measureUpload(signal, downMbps);
+          els.detailUpload.textContent = `${formatMbps(upMbps)} Mbps`;
+
+          setSpeedDisplay(downMbps);
+          setProgress(100);
+          els.phase.textContent = 'Test complete';
+          const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          els.metaLine.textContent = `Server: ${activeServer.name} · Tested at ${timeStr}`;
+          if (els.navBadge) {
+            els.navBadge.textContent = `${formatMbps(downMbps)} Mbps`;
+          }
+          setRunningUI(false);
+          return;
+        } catch (err) {
+          if (signal.aborted || (err && err.name === 'AbortError')) throw err;
+          failures.push(`${activeServer.name}: ${err?.message || 'Unknown error'}`);
+          console.warn(`${activeServer.name} speed test failed:`, err);
+        }
+      }
+      throw new Error(failures.join(' | '));
+    } catch (err) {
+      setRunningUI(false);
+      if (err && err.name === 'AbortError') {
+        els.phase.textContent = 'Test stopped';
+        setProgress(0);
+        return;
+      }
+      console.error('Speed test error:', err);
+      els.phase.textContent = 'Connection error';
+      els.error.textContent = `Unable to reach the speed-test services. Your internet may still be connected; a browser or network restriction can block these endpoints. Details: ${err?.message || 'Unknown network error'}`;
+      els.error.hidden = false;
+      setProgress(0);
+    }
+  }
+
+  function stopTest() {
+    if (controller) {
+      controller.abort();
+      controller = null;
+    }
+  }
+
+  els.startBtn.addEventListener('click', startTest);
+
+  els.moreBtn.addEventListener('click', () => {
+    const expanded = els.moreBtn.getAttribute('aria-expanded') === 'true';
+    els.moreBtn.setAttribute('aria-expanded', String(!expanded));
+    els.details.hidden = expanded;
+    els.moreBtn.textContent = expanded ? 'Show more info' : 'Hide extra info';
+  });
+
+  window.SpeedChecker = {
+    onViewEnter() {
+      if (!autoStarted) {
+        autoStarted = true;
+        startTest();
+      }
+    },
+    stopTest,
+  };
+})();
+</script>
+  <script>
+// ===== app.js =====
+/**
+ * app.js — View routing (hash-synced), keyboard shortcuts & toasts.
+ */
+(function () {
+  const VIEW_LABELS = {
+    tasks: 'To-Do List',
+    timer: 'Timer & Stopwatch',
+    speed: 'Network Speed',
+  };
+
+  const els = {
+    body: document.body,
+    activeLabel: document.getElementById('activeViewLabel'),
+    navBtns: document.querySelectorAll('[data-nav]'),
+    views: {
+      tasks: document.getElementById('view-tasks'),
+      timer: document.getElementById('view-timer'),
+      speed: document.getElementById('view-speed'),
+    },
+    brandLink: document.getElementById('brandLink'),
+    toastContainer: document.getElementById('toastContainer'),
+  };
+
+  let currentView = 'tasks';
+
+  function switchView(view, updateHash = true) {
+    if (!VIEW_LABELS[view]) view = 'tasks';
+    currentView = view;
+    els.body.dataset.view = view;
+    els.activeLabel.textContent = VIEW_LABELS[view];
+
+    Object.entries(els.views).forEach(([key, section]) => {
+      const active = key === view;
+      section.hidden = !active;
+      section.classList.toggle('is-active', active);
+    });
+
+    els.navBtns.forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.nav === view);
+    });
+
+    if (updateHash && window.location.hash !== `#${view}`) {
+      history.pushState(null, '', `#${view}`);
+    }
+
+    if (window.OceanFX) window.OceanFX.setView(view, !updateHash);
+    if (window.TimerModule) window.TimerModule.syncVisibility();
+    if (view === 'speed' && window.SpeedChecker) {
+      window.SpeedChecker.onViewEnter();
+    } else if (view !== 'speed' && window.SpeedChecker) {
+      window.SpeedChecker.stopTest();
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showToast(message) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = message;
+    els.toastContainer.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(8px)';
+      el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+      setTimeout(() => el.remove(), 260);
+    }, 2400);
+  }
+
+  // Events
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-nav]');
+    if (btn && document.contains(btn)) switchView(btn.dataset.nav);
+  });
+
+  els.brandLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchView('tasks');
+  });
+
+  window.addEventListener('hashchange', () => {
+    const h = window.location.hash.replace('#', '');
+    if (VIEW_LABELS[h] && h !== currentView) {
+      switchView(h, false);
+    }
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
+
+    if (e.key === '1') switchView('tasks');
+    else if (e.key === '2') switchView('timer');
+    else if (e.key === '3') switchView('speed');
+  });
+
+  window.showToast = showToast;
+  window.AppRouter = { switchView };
+
+  // Initial route
+  const initialHash = window.location.hash.replace('#', '');
+  switchView(VIEW_LABELS[initialHash] ? initialHash : 'tasks', false);
+})();
+
+  </script>
+</body>
+</html>
