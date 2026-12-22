@@ -20,6 +20,7 @@ const files = [
   'js/jellyfish-reference-texture.js',
   'js/whale-reference-texture.js',
   'js/abyssal-scene.js',
+  'js/updater.js',
 ];
 
 let totalBytes = 0;

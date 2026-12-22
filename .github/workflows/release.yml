@@ -55,9 +55,11 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         with:
           tagName: v__VERSION__
           releaseName: 'Abyssal v__VERSION__'
+          includeUpdaterJson: true
           releaseBody: |
             Desktop installers for **Abyssal** — To-Do List, Focus Timer & Network Speed app.
 
