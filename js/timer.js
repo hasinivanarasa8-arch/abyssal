@@ -36,6 +36,8 @@
   let mode = 'timer'; // 'timer' | 'stopwatch'
   let soundEnabled = true;
   let rafId = null;
+  let bgIntervalId = null;
+  let audioCtx = null;
 
   // Timer state
   let timerTotalMs = 5 * 60 * 1000;
@@ -75,7 +77,13 @@
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      if (!audioCtx || audioCtx.state === 'closed') {
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      const ctx = audioCtx;
       const notes = [523.25, 659.25, 783.99];
       notes.forEach((freq, i) => {
         const osc = ctx.createOscillator();
@@ -136,18 +144,35 @@
     syncLiveIndicators();
   }
 
+  function clearBgInterval() {
+    if (bgIntervalId !== null) {
+      clearInterval(bgIntervalId);
+      bgIntervalId = null;
+    }
+  }
+
+  function completeTimer() {
+    if (!timerRunning) return;
+    timerRunning = false;
+    timerRemainingMs = 0;
+    clearBgInterval();
+    els.status.textContent = 'COMPLETE';
+    els.sub.textContent = 'Focus session finished';
+    els.chronoCard.classList.add('is-complete');
+    playChime();
+    window.showToast && window.showToast('Timer complete!');
+    renderDisplay();
+  }
+
   function tick() {
     const now = performance.now();
 
     if (mode === 'timer' && timerRunning) {
       timerRemainingMs = Math.max(0, timerEndPerf - now);
       if (timerRemainingMs <= 0) {
-        timerRunning = false;
-        els.status.textContent = 'COMPLETE';
-        els.sub.textContent = 'Focus session finished';
-        els.chronoCard.classList.add('is-complete');
-        playChime();
-        window.showToast && window.showToast('Timer complete!');
+        completeTimer();
+        rafId = null;
+        return;
       }
     }
 
@@ -168,6 +193,20 @@
     if (rafId === null) {
       rafId = requestAnimationFrame(tick);
     }
+    // Keep countdown completion firing even when window is minimized and rAF is paused
+    if (mode === 'timer' && timerRunning && bgIntervalId === null) {
+      bgIntervalId = setInterval(() => {
+        if (!timerRunning) {
+          clearBgInterval();
+          return;
+        }
+        const rem = Math.max(0, timerEndPerf - performance.now());
+        timerRemainingMs = rem;
+        if (rem <= 0) {
+          completeTimer();
+        }
+      }, 500);
+    }
   }
 
   function applyDurationFromInputs() {
@@ -182,6 +221,7 @@
     timerTotalMs = totalSec * 1000;
     timerRemainingMs = timerTotalMs;
     timerRunning = false;
+    clearBgInterval();
     els.chronoCard.classList.remove('is-complete');
     els.status.textContent = totalSec > 0 ? 'READY' : 'SET TIME';
     els.sub.textContent = totalSec > 0 ? 'Press Start to dive in' : 'Enter at least 1 second';
@@ -198,6 +238,7 @@
     // Stop active loop cleanly when changing mode so display stays intuitive
     timerRunning = false;
     swRunning = false;
+    clearBgInterval();
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -247,6 +288,7 @@
     if (mode === 'timer' && timerRunning) {
       timerRemainingMs = Math.max(0, timerEndPerf - performance.now());
       timerRunning = false;
+      clearBgInterval();
       els.status.textContent = 'PAUSED';
       els.sub.textContent = 'Paused — press Start to resume';
     } else if (mode === 'stopwatch' && swRunning) {
@@ -262,6 +304,7 @@
     els.chronoCard.classList.remove('is-complete');
     if (mode === 'timer') {
       timerRunning = false;
+      clearBgInterval();
       timerRemainingMs = timerTotalMs;
       els.status.textContent = 'READY';
       els.sub.textContent = 'Set duration or pick a preset';
