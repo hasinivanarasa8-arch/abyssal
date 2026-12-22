@@ -6,13 +6,13 @@ A lightweight deep-ocean workspace combining a **To-Do List**, **Focus Timer & S
 
 Grab the latest installers from the **Releases** page (no website hosting required):
 
-- **Windows:** `Abyssal_1.1.0_x64-setup.exe` (recommended) or `.msi`
+- **Windows:** `Abyssal_1.2.0_x64-setup.exe` (recommended) or `.msi`
   - *First open:* Because this app is unsigned, Windows SmartScreen may show a prompt — click **More info → Run anyway**.
-- **macOS (Apple Silicon M1–M4):** `Abyssal_1.1.0_aarch64.dmg`
-- **macOS (Intel):** `Abyssal_1.1.0_x64.dmg`
+- **macOS (Apple Silicon M1–M4):** `Abyssal_1.2.0_aarch64.dmg`
+- **macOS (Intel):** `Abyssal_1.2.0_x64.dmg`
   - *First open:* Right-click the app → **Open** (or allow in **System Settings → Privacy & Security → Open Anyway**).
 
-> **Automatic updates:** Starting with **v1.1.0**, Abyssal checks GitHub Releases silently on launch and offers a one-click in-app **Update now** prompt whenever a newer signed release is published.
+> **Automatic updates:** Starting with **v1.2.0**, Abyssal checks GitHub Releases silently on launch and offers a one-click in-app **Update now** prompt whenever a newer signed release is published.
 
 ## Building Releases
 

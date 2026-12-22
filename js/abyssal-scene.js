@@ -6,7 +6,7 @@
       activeView = view;
       taskLayer.visible = view === 'tasks';
       timerLayer.visible = view === 'timer';
-      reef.visible = view === 'tasks';
+      reef.visible = false;
     },
   };
   window.Abyssal3D = api;
@@ -95,17 +95,248 @@
 
   const referenceJelly = new THREE.Group();
   referenceJelly.name = 'Reference jellyfish artwork';
-  const referenceGeometry = new THREE.PlaneGeometry(5.2, 5.2 * 897 / 707, 24, 44);
-  const referenceMaterial = new THREE.MeshBasicMaterial({
+
+  // Soft ambient depth shadow sculpted behind the bell + oral arms to ground the
+  // jellyfish in real underwater volume without darkening its bioluminescent glow.
+  const jellyShadowCanvas = document.createElement('canvas');
+  jellyShadowCanvas.width = 256;
+  jellyShadowCanvas.height = 320;
+  const jsCtx = jellyShadowCanvas.getContext('2d');
+  // Upper dome ambient shadow
+  const domeShadow = jsCtx.createRadialGradient(132, 98, 12, 132, 108, 118);
+  domeShadow.addColorStop(0.0, 'rgba(1, 5, 16, 0.58)');
+  domeShadow.addColorStop(0.45, 'rgba(1, 6, 18, 0.34)');
+  domeShadow.addColorStop(0.78, 'rgba(2, 9, 24, 0.12)');
+  domeShadow.addColorStop(1.0, 'rgba(2, 9, 24, 0)');
+  jsCtx.fillStyle = domeShadow;
+  jsCtx.fillRect(0, 0, 256, 260);
+  // Elongated soft tentacle column depth shadow
+  jsCtx.save();
+  jsCtx.translate(132, 205);
+  jsCtx.scale(0.68, 1.15);
+  const tailShadow = jsCtx.createRadialGradient(0, 0, 6, 0, 0, 96);
+  tailShadow.addColorStop(0.0, 'rgba(1, 5, 16, 0.42)');
+  tailShadow.addColorStop(0.55, 'rgba(1, 7, 20, 0.18)');
+  tailShadow.addColorStop(1.0, 'rgba(2, 9, 24, 0)');
+  jsCtx.fillStyle = tailShadow;
+  jsCtx.beginPath();
+  jsCtx.arc(0, 0, 96, 0, Math.PI * 2);
+  jsCtx.fill();
+  jsCtx.restore();
+  const jellyShadowTex = new THREE.CanvasTexture(jellyShadowCanvas);
+  jellyShadowTex.colorSpace = THREE.SRGBColorSpace;
+  const jellyShadowMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.9, 8.6),
+    new THREE.MeshBasicMaterial({
+      map: jellyShadowTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.92,
+      toneMapped: false,
+    })
+  );
+  jellyShadowMesh.position.set(0.28, -0.22, -0.55);
+  jellyShadowMesh.renderOrder = -2;
+  jellyShadowMesh.name = 'Jellyfish ambient depth shadow';
+  referenceJelly.add(jellyShadowMesh);
+
+  // Subtle radial bioluminescent ambient wash radiating from the glowing bell into the abyss
+  const jellyGlowCanvas = document.createElement('canvas');
+  jellyGlowCanvas.width = 256;
+  jellyGlowCanvas.height = 256;
+  const jgCtx = jellyGlowCanvas.getContext('2d');
+  const bellHalo = jgCtx.createRadialGradient(128, 118, 10, 128, 128, 126);
+  bellHalo.addColorStop(0.0, 'rgba(38, 178, 255, 0.24)');
+  bellHalo.addColorStop(0.32, 'rgba(16, 104, 218, 0.12)');
+  bellHalo.addColorStop(0.68, 'rgba(6, 44, 120, 0.04)');
+  bellHalo.addColorStop(1.0, 'rgba(0, 18, 60, 0)');
+  jgCtx.fillStyle = bellHalo;
+  jgCtx.fillRect(0, 0, 256, 256);
+  const jellyGlowTex = new THREE.CanvasTexture(jellyGlowCanvas);
+  jellyGlowTex.colorSpace = THREE.SRGBColorSpace;
+  const jellyGlowMat = new THREE.MeshBasicMaterial({
+    map: jellyGlowTex,
     transparent: true,
-    alphaTest: 0.02,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    opacity: 0.85,
+    toneMapped: false,
+  });
+  const jellyGlowMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7.6), jellyGlowMat);
+  jellyGlowMesh.position.set(-0.04, 0.95, -0.28);
+  jellyGlowMesh.renderOrder = -1;
+  jellyGlowMesh.name = 'Jellyfish radial bioluminescent halo';
+  referenceJelly.add(jellyGlowMesh);
+
+  const referenceGeometry = new THREE.PlaneGeometry(5.2, 5.2 * 897 / 707, 28, 48);
+  const referenceUniforms = {
+    uMap: { value: null },
+    uTime: { value: 0 },
+    uMotion: { value: 1.0 },
+  };
+  const referenceMaterial = new THREE.ShaderMaterial({
+    uniforms: referenceUniforms,
+    transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    toneMapped: false,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform float uTime;
+      uniform float uMotion;
+      varying vec2 vUv;
+
+      float causticPattern(vec2 p, float t) {
+        float w1 = sin(p.x * 8.5 + t * 0.72 + cos(p.y * 6.8 - t * 0.48) * 1.35);
+        float w2 = sin(p.x * 13.5 - t * 0.54 + sin(p.y * 9.5 + t * 0.42) * 1.15);
+        float ridge = 1.0 - abs(w1 * 0.58 + w2 * 0.42);
+        return pow(clamp(ridge, 0.0, 1.0), 3.6);
+      }
+
+      void main() {
+        vec4 tex = texture2D(uMap, vUv);
+        if (tex.a < 0.008) discard;
+
+        float t = uTime * uMotion;
+        float luma = dot(tex.rgb, vec3(0.2126, 0.7152, 0.0722));
+        float bellMask = smoothstep(0.45, 0.88, vUv.y);
+        float breathe = 1.0 + sin(t * 0.85) * (0.045 + 0.04 * bellMask);
+
+        // Delicate shifting underwater caustic shimmer on luminous bell & ruffled arms
+        float shimmer = causticPattern(vUv * vec2(1.8, 2.3), t);
+        float causticAmount = shimmer * (0.025 + luma * 0.13) * (0.35 + 0.65 * bellMask);
+
+        // Soft cyan bioluminescent edge lift so translucent rims glow into the deep water
+        float edgeMask = (1.0 - smoothstep(0.25, 0.92, tex.a)) * smoothstep(0.04, 0.35, tex.a);
+        vec3 rimGlow = vec3(0.22, 0.78, 1.0) * edgeMask * (0.14 + 0.10 * bellMask);
+
+        vec3 col = tex.rgb * breathe + vec3(0.24, 0.78, 1.0) * causticAmount + rimGlow;
+
+        // Subtle abyssal depth blend right along the lowest fading wisps so tips dissolve
+        // organically into the ocean instead of showing any hard cutout boundary.
+        float bottomBlend = 1.0 - smoothstep(0.0, 0.22, vUv.y);
+        vec3 abyss = vec3(0.012, 0.055, 0.145);
+        col = mix(col, abyss, bottomBlend * 0.32);
+        float alpha = tex.a * (1.0 - bottomBlend * (1.0 - smoothstep(0.01, 0.07, vUv.y)) * 0.35);
+
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
   });
   const referenceMesh = new THREE.Mesh(referenceGeometry, referenceMaterial);
   referenceMesh.name = 'Gently animated reference image';
   referenceJelly.add(referenceMesh);
+
+  // Dedicated jellyfish bubble & glowing micro-bokeh halo clustered near the bell
+  // and trailing tentacles, fading smoothly to zero with radial distance.
+  let jbSeed = 40993;
+  function jbRand() {
+    jbSeed = (jbSeed * 1664525 + 1013904223) >>> 0;
+    return jbSeed / 4294967296;
+  }
+  const JELLY_HALO_COUNT = 88;
+  const jbPositions = new Float32Array(JELLY_HALO_COUNT * 3);
+  const jbSizes = new Float32Array(JELLY_HALO_COUNT);
+  const jbAlphas = new Float32Array(JELLY_HALO_COUNT);
+  const jbKinds = new Float32Array(JELLY_HALO_COUNT);
+  const jbMeta = [];
+  for (let i = 0; i < JELLY_HALO_COUNT; i++) {
+    const isSpeck = i >= 36; // 36 delicate glassy bubbles + 52 glowing micro-bokeh specks
+    // Clustered Gaussian-like radial falloff around the bell & oral arms
+    const angle = jbRand() * Math.PI * 2;
+    const radialBias = Math.pow(jbRand(), isSpeck ? 1.45 : 1.15);
+    const radiusX = 0.55 + radialBias * (isSpeck ? 3.15 : 2.95);
+    const radiusY = 0.65 + radialBias * (isSpeck ? 3.95 : 3.65);
+    const baseX = Math.cos(angle) * radiusX - 0.05;
+    const baseY = Math.sin(angle) * radiusY + 0.15;
+    const z = (jbRand() - 0.42) * 0.95; // subtle depth both slightly behind and in front
+    const normDist = Math.min(1, Math.hypot(baseX / 3.7, (baseY - 0.15) / 4.4));
+    const distFade = Math.pow(Math.max(0, 1 - normDist), 1.55);
+    const size = isSpeck
+      ? (2.8 + Math.pow(jbRand(), 1.8) * 7.8) * (0.65 + 0.55 * distFade)
+      : (5.2 + Math.pow(jbRand(), 1.7) * 12.8) * (0.68 + 0.48 * distFade);
+    const baseAlpha = (isSpeck ? (0.42 + jbRand() * 0.52) : (0.28 + jbRand() * 0.42)) * distFade;
+    const riseSpeed = (isSpeck ? (0.09 + jbRand() * 0.16) : (0.14 + jbRand() * 0.24));
+    const driftAmp = 0.05 + jbRand() * 0.13;
+    const driftFreq = 0.35 + jbRand() * 0.65;
+    const twinkleFreq = 0.9 + jbRand() * 1.9;
+    const phase = jbRand() * Math.PI * 2;
+    const ySpan = 1.6 + jbRand() * 2.4;
+
+    jbPositions[i * 3] = baseX;
+    jbPositions[i * 3 + 1] = baseY;
+    jbPositions[i * 3 + 2] = z;
+    jbSizes[i] = size;
+    jbAlphas[i] = baseAlpha;
+    jbKinds[i] = isSpeck ? 1.0 : 0.0;
+    jbMeta.push({ baseX, startY: baseY - ySpan * 0.5, ySpan, curY: baseY, riseSpeed, driftAmp, driftFreq, twinkleFreq, phase, isSpeck });
+  }
+  const jbGeometry = new THREE.BufferGeometry();
+  jbGeometry.setAttribute('position', new THREE.BufferAttribute(jbPositions, 3));
+  jbGeometry.setAttribute('aSize', new THREE.BufferAttribute(jbSizes, 1));
+  jbGeometry.setAttribute('aAlpha', new THREE.BufferAttribute(jbAlphas, 1));
+  jbGeometry.setAttribute('aKind', new THREE.BufferAttribute(jbKinds, 1));
+  const jbMaterial = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.0) },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aAlpha;
+      attribute float aKind;
+      uniform float uPixelRatio;
+      varying float vAlpha;
+      varying float vKind;
+      void main() {
+        vAlpha = aAlpha;
+        vKind = aKind;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * uPixelRatio * (14.6 / max(2.0, -mvPos.z));
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      varying float vKind;
+      void main() {
+        if (vAlpha <= 0.004) discard;
+        vec2 p = (gl_PointCoord - 0.5) * 2.0;
+        float r = length(p);
+        if (r > 1.0) discard;
+
+        if (vKind > 0.5) {
+          // Soft glowing blue-white micro-bokeh speck
+          float core = exp(-r * r * 6.5);
+          float halo = pow(1.0 - r, 2.4) * 0.58;
+          float a = (core * 0.95 + halo) * vAlpha;
+          vec3 col = mix(vec3(0.28, 0.76, 1.0), vec3(0.92, 0.98, 1.0), core);
+          gl_FragColor = vec4(col, a);
+        } else {
+          // Delicate translucent glassy bubble rim with crisp top-left glint
+          float rim = smoothstep(0.54, 0.88, r) * (1.0 - smoothstep(0.90, 1.0, r));
+          float fill = (1.0 - r) * 0.16;
+          float glint = pow(clamp(1.0 - length(p - vec2(-0.34, 0.34)) * 2.25, 0.0, 1.0), 3.2) * 0.92;
+          float a = (rim * 0.88 + fill + glint) * vAlpha;
+          vec3 col = mix(vec3(0.32, 0.80, 1.0), vec3(0.90, 0.98, 1.0), glint);
+          gl_FragColor = vec4(col, a);
+        }
+      }
+    `,
+  });
+  const jellyBubbleHalo = new THREE.Points(jbGeometry, jbMaterial);
+  jellyBubbleHalo.name = 'Jellyfish glowing bubble halo';
+  jellyBubbleHalo.frustumCulled = false;
+  referenceJelly.add(jellyBubbleHalo);
+
   referenceJelly.visible = false;
   taskLayer.add(referenceJelly);
   const referencePositions = referenceGeometry.attributes.position;
@@ -152,8 +383,11 @@
       window.AbyssalJellyfishReference,
       (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
+        texture.generateMipmaps = true;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
         texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-        referenceMaterial.map = texture;
+        referenceUniforms.uMap.value = texture;
         referenceMaterial.needsUpdate = true;
         referenceJelly.visible = true;
       },
@@ -545,7 +779,8 @@
   let activeView = document.body.dataset.view || 'tasks';
   taskLayer.visible = activeView === 'tasks';
   timerLayer.visible = activeView === 'timer';
-  reef.visible = activeView === 'tasks';
+  // Hide crude procedural green kelp/fan-coral placeholders until chosen reef artwork is added.
+  reef.visible = false;
   api.active = true;
   document.body.classList.add('has-webgl-ocean');
 
@@ -623,6 +858,7 @@
     camera.updateProjectionMatrix();
     const compact = width < 760;
     const wide = width >= 1320;
+    const sideLayout = width >= 1120;
     if (jellyCreatures[0]) {
       jellyCreatures[0].group.position.x = compact ? 0.25 : (wide ? 7 : 5.25);
       jellyCreatures[0].group.scale.setScalar(compact ? 1.02 : (wide ? 1.22 : 1.16));
@@ -632,8 +868,51 @@
       jellyCreatures[1].group.scale.setScalar(compact ? 0.26 : 0.38);
     }
     if (referenceJelly) {
-      referenceJelly.position.set(compact ? 0 : (wide ? 4.7 : 3.6), compact ? 1.35 : 0.5, 0.8);
-      referenceJelly.scale.setScalar(compact ? 0.58 : (wide ? 1.1 : 0.96));
+      const jellyZ = 0.8;
+      const jellyDist = camera.position.z - jellyZ;
+      const jellyHalfH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * jellyDist;
+      const ppu = height / (2 * jellyHalfH);
+      let jellyScale;
+      let jellyX;
+      let jellyBaseY;
+      if (compact) {
+        jellyScale = 0.58;
+        jellyX = 0;
+        jellyBaseY = 1.35;
+        document.documentElement.style.removeProperty('--tasks-max-w');
+      } else if (!sideLayout) {
+        jellyScale = THREE.MathUtils.clamp(height / 920, 0.72, 0.9);
+        jellyX = 0;
+        jellyBaseY = 0.6;
+        document.documentElement.style.removeProperty('--tasks-max-w');
+      } else {
+        // Anchor jellyfish bell right margin cleanly inside the viewport so Task cards
+        // expand harmoniously right up toward the jellyfish with zero overlap at any aspect ratio.
+        const rightMarginPx = THREE.MathUtils.clamp(width * 0.032, 26, 60);
+        const maxScaleByHeight = (height * 0.86) / (6.598 * ppu);
+        const desiredScale = THREE.MathUtils.clamp((width / 1440) * 0.98, 0.88, 1.12);
+        jellyScale = Math.min(desiredScale, maxScaleByHeight);
+        const jellyRightOffsetPx = 2.07 * jellyScale * ppu;
+        const jellyLeftOffsetPx = 2.22 * jellyScale * ppu;
+        const jellyCenterPx = width - rightMarginPx - jellyRightOffsetPx;
+        jellyX = (jellyCenterPx - width * 0.5) / ppu;
+        jellyBaseY = 0.42;
+        const jellyLeftEdgePx = jellyCenterPx - jellyLeftOffsetPx;
+        const padLeftPx = THREE.MathUtils.clamp(width * 0.036, 28, 68);
+        const gapPx = THREE.MathUtils.clamp(width * 0.034, 42, 60);
+        const safeTasksW = THREE.MathUtils.clamp(Math.floor(jellyLeftEdgePx - padLeftPx - gapPx), 720, 1120);
+        document.documentElement.style.setProperty('--tasks-max-w', `${safeTasksW}px`);
+      }
+      referenceJelly.userData.baseY = jellyBaseY;
+      referenceJelly.position.set(jellyX, jellyBaseY, jellyZ);
+      referenceJelly.scale.setScalar(jellyScale);
+    }
+    const pr = Math.min(window.devicePixelRatio || 1, 2.0);
+    if (bubbleMaterial && bubbleMaterial.uniforms.uPixelRatio) {
+      bubbleMaterial.uniforms.uPixelRatio.value = pr;
+    }
+    if (jbMaterial && jbMaterial.uniforms.uPixelRatio) {
+      jbMaterial.uniforms.uPixelRatio.value = pr;
     }
     if (referenceWhale) {
       whaleLayout.compact = compact;
@@ -665,8 +944,14 @@
         creature.group.position.y = baseY + Math.sin(time * 0.34 + phase) * 0.032 * motionAmount;
       });
       if (referenceJelly.visible) {
-        referenceJelly.position.y = (window.innerWidth < 760 ? 1.35 : 0.5)
-          + Math.sin(time * 0.28) * 0.025 * motionAmount;
+        const baseY = typeof referenceJelly.userData.baseY === 'number'
+          ? referenceJelly.userData.baseY
+          : (window.innerWidth < 760 ? 1.35 : 0.42);
+        referenceJelly.position.y = baseY + Math.sin(time * 0.28) * 0.03 * motionAmount;
+        referenceUniforms.uTime.value = time;
+        referenceUniforms.uMotion.value = motionAmount;
+        jellyGlowMat.opacity = 0.78 + Math.sin(time * 0.85) * 0.10 * motionAmount;
+
         for (let vertex = 0; vertex < referencePositions.count; vertex++) {
           const offset = vertex * 3;
           const u = referenceUvs[vertex * 2];
@@ -680,10 +965,36 @@
             + Math.cos(phase * 0.82) * 0.035 * depth * motionAmount;
         }
         referencePositions.needsUpdate = true;
+
+        // Animate the clustered bubble & micro-bokeh halo around the jellyfish
+        const jbp = jbGeometry.attributes.position.array;
+        const jba = jbGeometry.attributes.aAlpha.array;
+        const moveDt = dt * (prefersReducedMotion ? 0.25 : 1);
+        for (let i = 0; i < JELLY_HALO_COUNT; i++) {
+          const m = jbMeta[i];
+          m.curY += m.riseSpeed * moveDt;
+          if (m.curY > m.startY + m.ySpan) {
+            m.curY = m.startY;
+          }
+          const x = m.baseX + Math.sin(time * m.driftFreq + m.phase) * m.driftAmp * motionAmount;
+          const y = m.curY;
+          jbp[i * 3] = x;
+          jbp[i * 3 + 1] = y;
+          const normDist = Math.min(1, Math.hypot(x / 3.7, (y - 0.15) / 4.4));
+          const distFade = Math.pow(Math.max(0, 1 - normDist), 1.55);
+          const lifeP = (m.curY - m.startY) / m.ySpan;
+          const lifeEnv = Math.sin(THREE.MathUtils.clamp(lifeP, 0, 1) * Math.PI);
+          const twinkle = 0.62 + 0.38 * Math.sin(time * m.twinkleFreq + m.phase * 1.7);
+          jba[i] = (m.isSpeck ? 0.88 : 0.66) * distFade * lifeEnv * twinkle;
+        }
+        jbGeometry.attributes.position.needsUpdate = true;
+        jbGeometry.attributes.aAlpha.needsUpdate = true;
       }
-      fronds.forEach(({ blade, phase }) => {
-        blade.rotation.z = Math.sin(time * 0.25 + phase) * 0.035;
-      });
+      if (reef.visible) {
+        fronds.forEach(({ blade, phase }) => {
+          blade.rotation.z = Math.sin(time * 0.25 + phase) * 0.035;
+        });
+      }
       // Gently rise and sway the ocean bubbles across the main Tasks backdrop
       const bPos = bubbleGeometry.attributes.position.array;
       const bAlpha = bubbleGeometry.attributes.aAlpha.array;
@@ -875,7 +1186,7 @@
     activeView = view;
     taskLayer.visible = view === 'tasks';
     timerLayer.visible = view === 'timer';
-    reef.visible = view === 'tasks';
+    reef.visible = false;
     if (view === 'timer') {
       initWhalePass(1, true);
       if (whales) whales.reset && whales.reset();

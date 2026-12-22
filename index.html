@@ -214,6 +214,26 @@ body.has-webgl-ocean .ocean-vignette {
   background: radial-gradient(ellipse 88% 86% at 50% 46%, transparent 47%, rgba(1, 4, 14, 0.56) 100%);
 }
 
+.ocean-reef-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(180px, 34vh, 360px);
+  object-fit: cover;
+  object-position: bottom center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.65s var(--ease-spring);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.88) 44%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.88) 44%, rgba(0, 0, 0, 0) 100%);
+}
+
+body[data-view="tasks"] .ocean-reef-floor {
+  opacity: 0.78;
+}
+
 .ocean-vignette {
   position: absolute;
   inset: 0;
@@ -549,19 +569,25 @@ body.has-webgl-ocean .ocean-vignette {
   max-width: 980px;
 }
 
-@media (min-width: 1320px) {
+@media (min-width: 1120px) {
   body[data-view="tasks"] .main-shell {
     align-items: flex-start;
-    padding-left: clamp(32px, 4vw, 72px);
+    padding-left: clamp(28px, 3.6vw, 68px);
+    padding-right: 24px;
   }
 
   body[data-view="tasks"] .view--tasks {
-    max-width: 860px;
+    max-width: var(--tasks-max-w, clamp(780px, calc(100vw - 500px), 1120px));
+  }
+
+  body[data-view="tasks"] .metrics-stack {
+    max-width: none;
+    width: 100%;
   }
 
   body[data-view="tasks"] .tasks-hero {
     text-align: left;
-    padding-left: 26px;
+    padding-left: 18px;
   }
 }
 
@@ -1978,6 +2004,7 @@ body.has-webgl-ocean .ocean-vignette {
     <div class="ocean-photo ocean-photo--speed"></div>
     <div class="ocean-gradient-overlay"></div>
     <div class="ocean-caustics"></div>
+    <img class="ocean-reef-floor" id="oceanReefFloor" alt="" aria-hidden="true" />
     <canvas id="oceanCanvas"></canvas>
     <div class="ocean-vignette"></div>
   </div>
@@ -2489,9 +2516,11 @@ body.has-webgl-ocean .ocean-vignette {
   <script src="vendor/three.min.js"></script>
   <script src="js/jellyfish-3d.js?v=20261221-3"></script>
   <script src="js/whale-3d.js?v=20261222-5"></script>
-  <script src="js/jellyfish-reference-texture.js?v=20261221-1"></script>
+  <script src="js/jellyfish-reference-texture.js?v=20261222-1"></script>
   <script src="js/whale-reference-texture.js?v=20261222-3"></script>
-  <script src="js/abyssal-scene.js?v=20261222-7"></script>
+  <script src="js/coral-reef-texture.js?v=20261222-1"></script>
+  <script>(function(){var e=document.getElementById('oceanReefFloor');if(e&&typeof window.AbyssalCoralReef==='string')e.src=window.AbyssalCoralReef;})();</script>
+  <script src="js/abyssal-scene.js?v=20261222-8"></script>
   <script src="js/updater.js?v=20261222-1"></script>
   <script>
 

@@ -177,6 +177,26 @@ body[data-view="speed"] .ocean-caustics {
   background: radial-gradient(ellipse 85% 85% at 50% 45%, transparent 45%, rgba(1, 4, 14, 0.76) 100%);
 }
 
+.ocean-reef-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: clamp(180px, 34vh, 360px);
+  object-fit: cover;
+  object-position: bottom center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.65s var(--ease-spring);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.88) 44%, rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.88) 44%, rgba(0, 0, 0, 0) 100%);
+}
+
+body[data-view="tasks"] .ocean-reef-floor {
+  opacity: 0.78;
+}
+
 /* ==================== TOP BAR & CORNER SWITCHER ==================== */
 
 .top-bar {
@@ -504,6 +524,28 @@ body[data-view="speed"] .ocean-caustics {
 .view {
   width: 100%;
   max-width: 980px;
+}
+
+@media (min-width: 1120px) {
+  body[data-view="tasks"] .main-shell {
+    align-items: flex-start;
+    padding-left: clamp(28px, 3.6vw, 68px);
+    padding-right: 24px;
+  }
+
+  body[data-view="tasks"] .view--tasks {
+    max-width: var(--tasks-max-w, clamp(780px, calc(100vw - 500px), 1120px));
+  }
+
+  body[data-view="tasks"] .metrics-stack {
+    max-width: none;
+    width: 100%;
+  }
+
+  body[data-view="tasks"] .tasks-hero {
+    text-align: left;
+    padding-left: 18px;
+  }
 }
 
 /* ==================== VIEW 1: TO-DO LIST ==================== */

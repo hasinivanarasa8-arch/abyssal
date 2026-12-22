@@ -19,6 +19,7 @@ const files = [
   'js/whale-3d.js',
   'js/jellyfish-reference-texture.js',
   'js/whale-reference-texture.js',
+  'js/coral-reef-texture.js',
   'js/abyssal-scene.js',
   'js/updater.js',
 ];
