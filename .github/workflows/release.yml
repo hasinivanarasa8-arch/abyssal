@@ -61,7 +61,7 @@ jobs:
           releaseName: 'Abyssal v__VERSION__'
           includeUpdaterJson: true
           releaseBody: |
-            Desktop installers for **Abyssal** — To-Do List, Focus Timer & Network Speed app.
+            Desktop installers for **Abyssal** — To-Do List, Calendar, Focus Timer & Network Speed app.
 
             - **Windows:** Download the `*_x64-setup.exe` (recommended) or `.msi` installer.
               - First launch may show Windows SmartScreen (unsigned indie app): click **More info → Run anyway**.
