@@ -159,7 +159,7 @@
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    opacity: 0.85,
+    opacity: 0.45,
     toneMapped: false,
   });
   const jellyGlowMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7.6), jellyGlowMat);
@@ -199,31 +199,48 @@
         return pow(clamp(ridge, 0.0, 1.0), 3.6);
       }
 
+      float grainHash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
       void main() {
         vec4 tex = texture2D(uMap, vUv);
-        if (tex.a < 0.008) discard;
+        if (tex.a < 0.012) discard;
 
         float t = uTime * uMotion;
         float luma = dot(tex.rgb, vec3(0.2126, 0.7152, 0.0722));
         float bellMask = smoothstep(0.45, 0.88, vUv.y);
-        float breathe = 1.0 + sin(t * 0.85) * (0.045 + 0.04 * bellMask);
+        float breathe = 1.0 + sin(t * 1.25) * (0.025 + 0.025 * bellMask);
 
-        // Delicate shifting underwater caustic shimmer on luminous bell & ruffled arms
+        // Calm oversaturated neon blues toward deep ocean sapphire/ice and roll off
+        // clipped white-cyan hotspots on the dome so it reads like translucent glass.
+        vec3 coolMono = vec3(luma * 0.76, luma * 0.96, luma * 1.12);
+        vec3 col = mix(tex.rgb, coolMono, 0.24) * breathe;
+        col = col / (1.0 + col * 0.28) * 1.12;
+
+        // Understated shifting underwater caustic shimmer on luminous bell & ruffled arms
         float shimmer = causticPattern(vUv * vec2(1.8, 2.3), t);
-        float causticAmount = shimmer * (0.025 + luma * 0.13) * (0.35 + 0.65 * bellMask);
+        float causticAmount = shimmer * (0.014 + luma * 0.07) * (0.35 + 0.65 * bellMask);
+        col += vec3(0.24, 0.74, 0.96) * causticAmount;
 
-        // Soft cyan bioluminescent edge lift so translucent rims glow into the deep water
-        float edgeMask = (1.0 - smoothstep(0.25, 0.92, tex.a)) * smoothstep(0.04, 0.35, tex.a);
-        vec3 rimGlow = vec3(0.22, 0.78, 1.0) * edgeMask * (0.14 + 0.10 * bellMask);
+        // Whisper of fine organic water grain to soften the overly smooth airbrush look
+        float grain = (grainHash(vUv * 420.0 + fract(t * 0.07)) - 0.5) * 0.024;
+        col += grain * (0.35 + 0.65 * luma);
 
-        vec3 col = tex.rgb * breathe + vec3(0.24, 0.78, 1.0) * causticAmount + rimGlow;
+        // Soft alpha feathering & dark underwater edge absorption (removes cutout halo)
+        vec3 abyss = vec3(0.010, 0.045, 0.125);
+        float edgeSoft = smoothstep(0.04, 0.34, tex.a);
+        col = mix(abyss, col, 0.38 + 0.62 * edgeSoft);
 
-        // Subtle abyssal depth blend right along the lowest fading wisps so tips dissolve
-        // organically into the ocean instead of showing any hard cutout boundary.
-        float bottomBlend = 1.0 - smoothstep(0.0, 0.22, vUv.y);
-        vec3 abyss = vec3(0.012, 0.055, 0.145);
-        col = mix(col, abyss, bottomBlend * 0.32);
-        float alpha = tex.a * (1.0 - bottomBlend * (1.0 - smoothstep(0.01, 0.07, vUv.y)) * 0.35);
+        // Extended abyssal depth dissolve so lowest tendrils melt seamlessly into water
+        float bottomBlend = 1.0 - smoothstep(0.0, 0.34, vUv.y);
+        col = mix(col, abyss, 0.11 + bottomBlend * 0.44);
+
+        // Subtle glass translucency guided by luminance & bottom fade
+        float alpha = tex.a
+          * edgeSoft
+          * mix(0.76, 0.96, smoothstep(0.08, 0.68, luma))
+          * (0.58 + 0.42 * smoothstep(0.02, 0.24, vUv.y));
 
         gl_FragColor = vec4(col, alpha);
       }
@@ -240,14 +257,14 @@
     jbSeed = (jbSeed * 1664525 + 1013904223) >>> 0;
     return jbSeed / 4294967296;
   }
-  const JELLY_HALO_COUNT = 88;
+  const JELLY_HALO_COUNT = 36;
   const jbPositions = new Float32Array(JELLY_HALO_COUNT * 3);
   const jbSizes = new Float32Array(JELLY_HALO_COUNT);
   const jbAlphas = new Float32Array(JELLY_HALO_COUNT);
   const jbKinds = new Float32Array(JELLY_HALO_COUNT);
   const jbMeta = [];
   for (let i = 0; i < JELLY_HALO_COUNT; i++) {
-    const isSpeck = i >= 36; // 36 delicate glassy bubbles + 52 glowing micro-bokeh specks
+    const isSpeck = i >= 14; // 14 quiet bubbles + 22 faint marine-snow specks
     // Clustered Gaussian-like radial falloff around the bell & oral arms
     const angle = jbRand() * Math.PI * 2;
     const radialBias = Math.pow(jbRand(), isSpeck ? 1.45 : 1.15);
@@ -258,11 +275,11 @@
     const z = (jbRand() - 0.42) * 0.95; // subtle depth both slightly behind and in front
     const normDist = Math.min(1, Math.hypot(baseX / 3.7, (baseY - 0.15) / 4.4));
     const distFade = Math.pow(Math.max(0, 1 - normDist), 1.55);
-    const size = isSpeck
+    const size = (isSpeck
       ? (2.8 + Math.pow(jbRand(), 1.8) * 7.8) * (0.65 + 0.55 * distFade)
-      : (5.2 + Math.pow(jbRand(), 1.7) * 12.8) * (0.68 + 0.48 * distFade);
-    const baseAlpha = (isSpeck ? (0.42 + jbRand() * 0.52) : (0.28 + jbRand() * 0.42)) * distFade;
-    const riseSpeed = (isSpeck ? (0.09 + jbRand() * 0.16) : (0.14 + jbRand() * 0.24));
+      : (5.2 + Math.pow(jbRand(), 1.7) * 12.8) * (0.68 + 0.48 * distFade)) * 0.7;
+    const baseAlpha = (isSpeck ? (0.26 + jbRand() * 0.28) : (0.18 + jbRand() * 0.24)) * distFade;
+    const riseSpeed = (isSpeck ? (0.09 + jbRand() * 0.16) : (0.14 + jbRand() * 0.24)) * 0.72;
     const driftAmp = 0.05 + jbRand() * 0.13;
     const driftFreq = 0.35 + jbRand() * 0.65;
     const twinkleFreq = 0.9 + jbRand() * 1.9;
@@ -903,6 +920,7 @@
         const safeTasksW = THREE.MathUtils.clamp(Math.floor(jellyLeftEdgePx - padLeftPx - gapPx), 720, 1120);
         document.documentElement.style.setProperty('--tasks-max-w', `${safeTasksW}px`);
       }
+      referenceJelly.userData.baseX = jellyX;
       referenceJelly.userData.baseY = jellyBaseY;
       referenceJelly.position.set(jellyX, jellyBaseY, jellyZ);
       referenceJelly.scale.setScalar(jellyScale);
@@ -925,6 +943,20 @@
   initWhalePass(1, true);
   window.addEventListener('resize', resize, { passive: true });
 
+  // Ultra-subtle damped pointer parallax so the jellyfish feels suspended behind the glass UI
+  const jellyPointer = { tx: 0, ty: 0, x: 0, y: 0 };
+  window.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    jellyPointer.tx = (event.clientX / w - 0.5) * 2;
+    jellyPointer.ty = (event.clientY / h - 0.5) * 2;
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => {
+    jellyPointer.tx = 0;
+    jellyPointer.ty = 0;
+  }, { passive: true });
+
   function render(now) {
     frameId = 0;
     if (document.hidden || !api.active) return;
@@ -944,29 +976,48 @@
         creature.group.position.y = baseY + Math.sin(time * 0.34 + phase) * 0.032 * motionAmount;
       });
       if (referenceJelly.visible) {
+        const baseX = typeof referenceJelly.userData.baseX === 'number' ? referenceJelly.userData.baseX : 0;
         const baseY = typeof referenceJelly.userData.baseY === 'number'
           ? referenceJelly.userData.baseY
           : (window.innerWidth < 760 ? 1.35 : 0.42);
-        referenceJelly.position.y = baseY + Math.sin(time * 0.28) * 0.03 * motionAmount;
+        const bellPulse = Math.sin(time * 1.25);
+        const thrustUp = Math.sin(time * 1.25 - 0.55);
+        const pDamp = 1 - Math.exp(-dt * 2.2);
+        jellyPointer.x += (jellyPointer.tx - jellyPointer.x) * pDamp;
+        jellyPointer.y += (jellyPointer.ty - jellyPointer.y) * pDamp;
+
+        referenceJelly.position.x = baseX + jellyPointer.x * 0.09 * motionAmount;
+        referenceJelly.position.y = baseY + thrustUp * 0.065 * motionAmount - jellyPointer.y * 0.06 * motionAmount;
+        referenceJelly.rotation.y = jellyPointer.x * 0.045 * motionAmount;
+        referenceJelly.rotation.x = -jellyPointer.y * 0.028 * motionAmount;
+
         referenceUniforms.uTime.value = time;
         referenceUniforms.uMotion.value = motionAmount;
-        jellyGlowMat.opacity = 0.78 + Math.sin(time * 0.85) * 0.10 * motionAmount;
+        jellyGlowMat.opacity = 0.44 + Math.sin(time * 1.25) * 0.06 * motionAmount;
 
         for (let vertex = 0; vertex < referencePositions.count; vertex++) {
           const offset = vertex * 3;
           const u = referenceUvs[vertex * 2];
           const v = referenceUvs[vertex * 2 + 1];
+          // True organic bell contraction & expansion coupled downward into trailing arms
+          const bellW = THREE.MathUtils.clamp((v - 0.54) / 0.36, 0, 1);
+          const radial = (u - 0.5) * 2.0;
           const depth = THREE.MathUtils.clamp((0.72 - v) / 0.72, 0, 1);
-          const phase = time * 0.42 + (u - 0.5) * 5.4 + (1 - v) * 4.1;
+          const phase = time * 0.55 + (u - 0.5) * 5.2 + (1 - v) * 4.4;
+          const delayedRipple = Math.sin(time * 1.25 - (1 - v) * 3.1);
+
           referencePositions.array[offset] = referenceBasePositions[offset]
-            + Math.sin(phase) * 0.055 * depth * motionAmount;
-          referencePositions.array[offset + 1] = referenceBasePositions[offset + 1];
+            - radial * 0.085 * bellW * bellPulse * motionAmount
+            + (Math.sin(phase) * 0.048 + delayedRipple * 0.024) * depth * motionAmount;
+          referencePositions.array[offset + 1] = referenceBasePositions[offset + 1]
+            + 0.048 * bellW * bellPulse * motionAmount;
           referencePositions.array[offset + 2] = referenceBasePositions[offset + 2]
-            + Math.cos(phase * 0.82) * 0.035 * depth * motionAmount;
+            + 0.07 * bellW * Math.cos(time * 1.25) * motionAmount
+            + Math.cos(phase * 0.82) * 0.032 * depth * motionAmount;
         }
         referencePositions.needsUpdate = true;
 
-        // Animate the clustered bubble & micro-bokeh halo around the jellyfish
+        // Animate the quiet bubble & marine-snow halo around the jellyfish
         const jbp = jbGeometry.attributes.position.array;
         const jba = jbGeometry.attributes.aAlpha.array;
         const moveDt = dt * (prefersReducedMotion ? 0.25 : 1);
@@ -985,7 +1036,7 @@
           const lifeP = (m.curY - m.startY) / m.ySpan;
           const lifeEnv = Math.sin(THREE.MathUtils.clamp(lifeP, 0, 1) * Math.PI);
           const twinkle = 0.62 + 0.38 * Math.sin(time * m.twinkleFreq + m.phase * 1.7);
-          jba[i] = (m.isSpeck ? 0.88 : 0.66) * distFade * lifeEnv * twinkle;
+          jba[i] = (m.isSpeck ? 0.48 : 0.36) * distFade * lifeEnv * twinkle;
         }
         jbGeometry.attributes.position.needsUpdate = true;
         jbGeometry.attributes.aAlpha.needsUpdate = true;

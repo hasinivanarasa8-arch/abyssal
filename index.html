@@ -36,6 +36,10 @@
   --glow-ice: rgba(186, 230, 253, 0.55);
 
   /* Priority accents (harmonized inside cool ocean palette!) */
+  --prio-vhigh: #e0f2fe;
+  --prio-vhigh-bg: linear-gradient(135deg, rgba(14, 165, 233, 0.42), rgba(37, 99, 235, 0.58));
+  --prio-vhigh-border: rgba(224, 242, 254, 0.84);
+
   --prio-high: #93c5fd;
   --prio-high-bg: rgba(37, 99, 235, 0.34);
   --prio-high-border: rgba(147, 197, 253, 0.65);
@@ -141,7 +145,15 @@ button {
     linear-gradient(180deg, #031129 0%, #020a1b 55%, #010612 100%);
 }
 
+.ocean-photo--calendar {
+  background:
+    radial-gradient(ellipse 78% 48% at 52% -6%, rgba(103, 232, 249, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 46% 42% at 80% 74%, rgba(56, 189, 248, 0.16) 0%, transparent 64%),
+    radial-gradient(ellipse 52% 52% at 14% 34%, rgba(30, 64, 175, 0.18) 0%, transparent 70%);
+}
+
 body[data-view="tasks"] .ocean-photo--tasks,
+body[data-view="calendar"] .ocean-photo--calendar,
 body[data-view="timer"] .ocean-photo--timer,
 body[data-view="speed"] .ocean-photo--speed {
   opacity: 1;
@@ -232,6 +244,10 @@ body.has-webgl-ocean .ocean-vignette {
 
 body[data-view="tasks"] .ocean-reef-floor {
   opacity: 0.78;
+}
+
+body[data-view="calendar"] .ocean-reef-floor {
+  opacity: 0.28;
 }
 
 .ocean-vignette {
@@ -1017,6 +1033,12 @@ body[data-view="tasks"] .ocean-reef-floor {
   opacity: 0.72;
 }
 
+.task-item[data-priority="very-high"]::before {
+  background: linear-gradient(180deg, #f0f9ff, #67e8f9, #2563eb);
+  box-shadow: 0 0 16px rgba(103, 232, 249, 0.85);
+  opacity: 1;
+}
+
 .task-item[data-priority="high"]::before {
   background: linear-gradient(180deg, #e0f2fe, #3b82f6);
   box-shadow: 0 0 14px rgba(96, 165, 250, 0.75);
@@ -1121,6 +1143,13 @@ body[data-view="tasks"] .ocean-reef-floor {
   font-weight: 600;
   letter-spacing: 0.03em;
   border: 1px solid transparent;
+}
+
+.badge--very-high {
+  background: var(--prio-vhigh-bg);
+  border-color: var(--prio-vhigh-border);
+  color: #f0f9ff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.36);
 }
 
 .badge--high {
@@ -1232,7 +1261,7 @@ body[data-view="tasks"] .ocean-reef-floor {
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 80;
-  width: min(500px, calc(100vw - 32px));
+  width: min(560px, calc(100vw - 32px));
   padding: 26px;
   border-radius: var(--r-xl);
   background: var(--glass-bg-strong);
@@ -1252,7 +1281,7 @@ body[data-view="tasks"] .ocean-reef-floor {
 
 .edit-row {
   display: grid;
-  grid-template-columns: 1fr 1.2fr 0.9fr;
+  grid-template-columns: 0.95fr 1.2fr 0.9fr 0.95fr;
   gap: 10px;
 }
 
@@ -1986,10 +2015,1515 @@ body[data-view="tasks"] .ocean-reef-floor {
   }
 }
 
+/* ==================== MANTA RAY LAYER (CALENDAR VIEW ONLY) ==================== */
+
+.ocean-manta-layer {
+  position: fixed;
+  right: clamp(-30px, 2vw, 60px);
+  bottom: clamp(18px, 6vh, 80px);
+  width: clamp(420px, 46vw, 720px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(28px, 20px, 0) scale(0.96);
+  transition: opacity 0.8s var(--ease-spring), transform 1s var(--ease-spring);
+}
+
+body[data-view="calendar"] .ocean-manta-layer {
+  opacity: 0.52;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.manta-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 18px 46px rgba(14, 165, 233, 0.24));
+  animation: mantaGlide 12.5s ease-in-out infinite alternate;
+}
+
+.manta-wing-left {
+  transform-origin: 360px 210px;
+  animation: mantaWingL 6.6s ease-in-out infinite alternate;
+}
+
+.manta-wing-right {
+  transform-origin: 360px 210px;
+  animation: mantaWingR 6.6s ease-in-out infinite alternate;
+}
+
+@keyframes mantaGlide {
+  0% { transform: translate(-16px, 8px) rotate(-3.5deg); }
+  100% { transform: translate(16px, -14px) rotate(-1deg); }
+}
+
+@keyframes mantaWingL {
+  0% { transform: skewY(-2deg) scaleY(1); }
+  100% { transform: skewY(3deg) scaleY(0.94); }
+}
+
+@keyframes mantaWingR {
+  0% { transform: skewY(2deg) scaleY(0.96); }
+  100% { transform: skewY(-3.2deg) scaleY(1.03); }
+}
+
+/* ==================== IDEA 4: DAY CURRENT HORIZONTAL TIME-RIBBON ==================== */
+
+.day-current {
+  position: relative;
+  border-radius: var(--r-lg);
+  padding: 14px 20px 16px;
+  margin-bottom: 20px;
+  overflow: visible;
+  z-index: 6;
+}
+
+.dc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.dc-left,
+.dc-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.dc-title {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.dc-mini-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  background: rgba(4, 18, 44, 0.48);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  font-size: 0.96rem;
+  line-height: 1;
+  padding: 0;
+  transition: all 0.2s ease;
+}
+
+.dc-mini-btn:hover {
+  color: var(--text-bright);
+  border-color: rgba(186, 230, 253, 0.56);
+  background: rgba(56, 189, 248, 0.18);
+}
+
+.dc-today-chip {
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  background: rgba(14, 165, 233, 0.16);
+  color: var(--text-primary);
+  font-size: 0.68rem;
+  font-weight: 600;
+  transition: all 0.18s ease;
+}
+
+.dc-today-chip:hover {
+  border-color: rgba(186, 230, 253, 0.62);
+  background: rgba(14, 165, 233, 0.28);
+  color: var(--text-bright);
+}
+
+.dc-untimed-badge {
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  background: rgba(4, 18, 44, 0.52);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 500;
+  transition: all 0.18s ease;
+}
+
+.dc-untimed-badge:hover {
+  color: var(--text-bright);
+  border-color: rgba(125, 211, 252, 0.44);
+}
+
+.dc-open-btn {
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(125, 211, 252, 0.26);
+  background: rgba(8, 34, 74, 0.42);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.dc-open-btn:hover {
+  border-color: rgba(186, 230, 253, 0.62);
+  background: rgba(56, 189, 248, 0.2);
+  color: var(--text-bright);
+}
+
+.dc-track-wrap {
+  position: relative;
+  padding-top: 14px;
+}
+
+.dc-zone-hint {
+  position: absolute;
+  top: -4px;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(125, 211, 252, 0.48);
+  pointer-events: none;
+}
+
+.dc-track {
+  position: relative;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(90deg,
+    rgba(14, 148, 210, 0.26) 0%,
+    rgba(14, 92, 162, 0.24) 28%,
+    rgba(7, 38, 88, 0.38) 62%,
+    rgba(2, 10, 28, 0.68) 100%
+  );
+  border: 1px solid rgba(125, 211, 252, 0.2);
+  overflow: visible;
+}
+
+.dc-capsule {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  border-radius: 10px;
+  padding: 0 9px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(145deg, rgba(14, 58, 114, 0.72), rgba(5, 22, 54, 0.86));
+  border: 1px solid rgba(147, 217, 255, 0.3);
+  color: var(--text-bright);
+  font-size: 0.69rem;
+  font-weight: 600;
+  white-space: nowrap;
+  z-index: 4;
+  transition: transform 0.18s var(--ease-spring), border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dc-capsule-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.dc-capsule:hover,
+.dc-capsule:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgba(186, 230, 253, 0.82);
+  z-index: 16;
+  outline: none;
+  box-shadow: 0 8px 22px rgba(0, 6, 22, 0.56), 0 0 16px rgba(56, 189, 248, 0.28);
+}
+
+.dc-capsule.is-done {
+  opacity: 0.48;
+  border-color: rgba(125, 211, 252, 0.22);
+}
+
+.dc-capsule.is-inprogress {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.42), rgba(37, 99, 235, 0.46));
+  border-color: rgba(103, 232, 249, 0.74);
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.34), inset 0 1px 0 rgba(224, 242, 254, 0.32);
+}
+
+.dc-capsule.is-very-high {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.46), rgba(37, 99, 235, 0.62));
+  border-color: rgba(224, 242, 254, 0.84);
+  box-shadow: 0 0 18px rgba(103, 232, 249, 0.42);
+}
+
+.dc-capsule.is-high {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.48), rgba(14, 52, 118, 0.76));
+  border-color: rgba(147, 197, 253, 0.72);
+  box-shadow: 0 0 16px rgba(96, 165, 250, 0.34);
+}
+
+.dc-tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 6px 11px;
+  border-radius: 9px;
+  background: rgba(3, 14, 34, 0.94);
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  box-shadow: 0 12px 28px rgba(0, 4, 14, 0.72), 0 0 16px rgba(56, 189, 248, 0.18);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-bright);
+  font-size: 0.7rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.16s var(--ease-spring);
+  z-index: 25;
+}
+
+.dc-capsule.tip-left .dc-tooltip {
+  left: 0;
+  transform: translateX(0) translateY(4px);
+}
+
+.dc-capsule.tip-right .dc-tooltip {
+  left: auto;
+  right: 0;
+  transform: translateX(0) translateY(4px);
+}
+
+.dc-capsule:hover .dc-tooltip,
+.dc-capsule:focus-visible .dc-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.dc-capsule.tip-left:hover .dc-tooltip,
+.dc-capsule.tip-left:focus-visible .dc-tooltip,
+.dc-capsule.tip-right:hover .dc-tooltip,
+.dc-capsule.tip-right:focus-visible .dc-tooltip {
+  transform: translateX(0) translateY(0);
+}
+
+.dc-now {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  background: linear-gradient(180deg, #a5f3fc, #38bdf8, #a5f3fc);
+  box-shadow: 0 0 12px rgba(103, 232, 249, 0.88);
+  z-index: 8;
+  pointer-events: none;
+}
+
+.dc-now::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -3.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-bright);
+  box-shadow: 0 0 10px #67e8f9;
+}
+
+.dc-now-label {
+  position: absolute;
+  top: -21px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  color: #021126;
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+}
+
+.dc-empty-btn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border-radius: 14px;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.dc-empty-btn:hover {
+  color: var(--text-bright);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.dc-ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding: 0 2px;
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  color: rgba(125, 211, 252, 0.56);
+}
+
+.task-item.is-calendar-pulse {
+  border-color: rgba(103, 232, 249, 0.92) !important;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.34), 0 18px 42px rgba(14, 165, 233, 0.36) !important;
+  transform: translateY(-2px);
+}
+
+/* ==================== IDEA 1: DEDICATED CALENDAR VIEW ==================== */
+
+.view--calendar {
+  max-width: 1240px;
+}
+
+.cal-layout {
+  display: grid;
+  grid-template-columns: 296px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.cal-rail {
+  border-radius: var(--r-xl);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.cal-rail > div {
+  min-width: 0;
+}
+
+.mini-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.mini-cal-title {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+.mini-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+
+.mini-dow {
+  font-size: 0.63rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--text-subtle);
+  padding-bottom: 6px;
+}
+
+.mini-day {
+  position: relative;
+  height: 32px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: all 0.18s ease;
+}
+
+.mini-day.is-dim {
+  color: rgba(90, 163, 214, 0.34);
+}
+
+.mini-day:hover {
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--text-bright);
+}
+
+.mini-day.is-today:not(.is-selected) {
+  border-color: rgba(125, 211, 252, 0.44);
+  color: var(--text-bright);
+}
+
+.mini-day.is-selected {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.46), rgba(37, 99, 235, 0.52));
+  border-color: rgba(186, 230, 253, 0.72);
+  color: var(--text-bright);
+  font-weight: 700;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.36);
+}
+
+.mini-day.has-dot::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #67e8f9;
+  box-shadow: 0 0 6px #67e8f9;
+}
+
+.mini-day.is-selected.has-dot::after {
+  background: var(--text-bright);
+}
+
+.cal-rail-divider {
+  height: 1px;
+  background: linear-gradient(90deg, rgba(125, 211, 252, 0.24), transparent);
+}
+
+.cal-section-label {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cal-quick-form {
+  display: grid;
+  gap: 8px;
+}
+
+.cal-quick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.cal-quick-bottom {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+  align-items: center;
+}
+
+.cal-auto-prio {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.field-auto-hint {
+  margin-left: 4px;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--accent-bright);
+  opacity: 0.88;
+}
+
+.cal-quick-btn {
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(186, 230, 253, 0.56);
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  color: var(--text-bright);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.34), inset 0 1px 0 rgba(224, 242, 254, 0.36);
+  white-space: nowrap;
+}
+
+.cal-quick-btn:hover {
+  border-color: var(--text-bright);
+  box-shadow: 0 10px 24px rgba(14, 165, 233, 0.48);
+}
+
+.unsched-list {
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+}
+
+.unsched-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(125, 211, 252, 0.2);
+  background: rgba(4, 18, 44, 0.56);
+  text-align: left;
+  cursor: grab;
+  transition: all 0.2s var(--ease-spring);
+}
+
+.unsched-item:active {
+  cursor: grabbing;
+}
+
+.unsched-item:hover {
+  border-color: rgba(103, 232, 249, 0.56);
+  background: rgba(14, 58, 114, 0.54);
+  transform: translateY(-1px);
+}
+
+.drag-dots {
+  color: var(--text-subtle);
+  font-size: 0.78rem;
+  letter-spacing: -1px;
+  user-select: none;
+}
+
+.unsched-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.unsched-title {
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--text-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unsched-meta {
+  font-size: 0.67rem;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.unsched-empty {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  padding: 8px 2px;
+}
+
+.cal-main {
+  border-radius: var(--r-xl);
+  padding: 20px 22px 22px;
+  min-width: 0;
+}
+
+.cal-main-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.cal-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cal-head-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 2vw, 1.38rem);
+  font-weight: 700;
+  color: var(--text-bright);
+  letter-spacing: -0.02em;
+}
+
+.cal-seg-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: rgba(3, 14, 34, 0.68);
+  border: 1px solid rgba(125, 211, 252, 0.24);
+}
+
+.cal-seg-btn {
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition: all 0.2s var(--ease-spring);
+}
+
+.cal-seg-btn:hover {
+  color: var(--text-bright);
+}
+
+.cal-seg-btn.is-active {
+  color: var(--text-bright);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.4), rgba(37, 99, 235, 0.44));
+  border-color: rgba(186, 230, 253, 0.54);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.24);
+}
+
+/* Smooth Depth-Zone Vertical Timeline */
+.depth-timeline-shell {
+  position: relative;
+  border-radius: 18px;
+  max-height: min(650px, calc(100vh - 230px));
+  overflow-y: auto;
+  overflow-x: hidden;
+  background:
+    linear-gradient(180deg,
+      rgba(14, 116, 178, 0.34) 0%,
+      rgba(12, 74, 140, 0.26) 25%,
+      rgba(7, 36, 84, 0.36) 54%,
+      rgba(3, 14, 38, 0.58) 78%,
+      rgba(1, 6, 18, 0.80) 100%
+    );
+  border: 1px solid rgba(125, 211, 252, 0.18);
+}
+
+.depth-track {
+  position: relative;
+  width: 100%;
+  transition: background 0.18s ease;
+}
+
+.depth-track.is-drag-over {
+  background: rgba(56, 189, 248, 0.05);
+}
+
+.depth-particles {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 14% 28%, rgba(186, 230, 253, 0.42), transparent),
+    radial-gradient(1px 1px at 32% 62%, rgba(103, 232, 249, 0.38), transparent),
+    radial-gradient(1.8px 1.8px at 54% 22%, rgba(125, 211, 252, 0.34), transparent),
+    radial-gradient(1.2px 1.2px at 72% 72%, rgba(186, 230, 253, 0.40), transparent),
+    radial-gradient(1px 1px at 86% 38%, rgba(103, 232, 249, 0.32), transparent),
+    radial-gradient(1.4px 1.4px at 26% 84%, rgba(125, 211, 252, 0.26), transparent),
+    radial-gradient(1.1px 1.1px at 64% 58%, rgba(186, 230, 253, 0.30), transparent),
+    radial-gradient(1.5px 1.5px at 90% 82%, rgba(125, 211, 252, 0.32), transparent);
+}
+
+.zone-label {
+  position: absolute;
+  right: 16px;
+  font-family: var(--font-display);
+  font-size: 0.61rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(186, 230, 253, 0.46);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hour-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+}
+
+.hour-line {
+  position: absolute;
+  left: 62px;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: rgba(125, 211, 252, 0.08);
+}
+
+.hour-row.is-major .hour-line {
+  background: rgba(125, 211, 252, 0.13);
+}
+
+.hour-label {
+  position: absolute;
+  left: 12px;
+  top: -8px;
+  font-size: 0.68rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(125, 211, 252, 0.56);
+}
+
+.hour-row.is-near-now .hour-label {
+  top: -16px;
+  color: rgba(186, 230, 253, 0.78);
+}
+
+.now-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+
+.now-line {
+  position: absolute;
+  left: 64px;
+  right: 0;
+  top: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, #67e8f9 0%, rgba(56, 189, 248, 0.72) 55%, rgba(56, 189, 248, 0.12) 100%);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.76);
+}
+
+.now-pill {
+  position: absolute;
+  left: 6px;
+  top: -9px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  color: #021126;
+  font-family: var(--font-display);
+  font-size: 0.59rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+  white-space: nowrap;
+}
+
+.now-dot {
+  position: absolute;
+  left: 60px;
+  top: -4.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-bright);
+  box-shadow: 0 0 10px #67e8f9, 0 0 20px rgba(56, 189, 248, 0.85);
+}
+
+.now-dot::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(103, 232, 249, 0.7);
+  animation: sonarPing 2.2s ease-out infinite;
+}
+
+@keyframes sonarPing {
+  0% { transform: scale(0.5); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+.tl-event {
+  position: absolute;
+  left: 74px;
+  right: 16px;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: linear-gradient(148deg, rgba(10, 42, 86, 0.66) 0%, rgba(4, 18, 44, 0.80) 100%);
+  border: 1px solid rgba(147, 217, 255, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  z-index: 4;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s var(--ease-spring), border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.tl-event::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #7dd3fc, #38bdf8);
+}
+
+.tl-event:hover {
+  transform: translateY(-1px);
+  border-color: rgba(186, 230, 253, 0.58);
+  box-shadow: 0 12px 28px rgba(0, 6, 22, 0.52), 0 0 18px rgba(56, 189, 248, 0.16);
+  z-index: 7;
+}
+
+.tl-event.is-done {
+  opacity: 0.48;
+  background: linear-gradient(148deg, rgba(8, 32, 66, 0.42), rgba(4, 14, 34, 0.54));
+}
+
+.tl-event.is-done .tl-ev-title {
+  text-decoration: line-through;
+  text-decoration-color: rgba(125, 211, 252, 0.5);
+}
+
+.tl-event.is-inprogress {
+  border-color: rgba(103, 232, 249, 0.62);
+  background: linear-gradient(148deg, rgba(14, 62, 118, 0.74) 0%, rgba(6, 28, 66, 0.86) 100%);
+  box-shadow: 0 14px 34px rgba(2, 132, 199, 0.26), 0 0 22px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(224, 242, 254, 0.3);
+}
+
+.tl-event.is-inprogress::before {
+  background: linear-gradient(180deg, #e6f4ff, #67e8f9, #38bdf8);
+  box-shadow: 0 0 12px rgba(103, 232, 249, 0.84);
+}
+
+.tl-event.is-very-high {
+  border-color: rgba(224, 242, 254, 0.72);
+  box-shadow: 0 12px 30px rgba(14, 165, 233, 0.28), 0 0 20px rgba(103, 232, 249, 0.28), inset 0 1px 0 rgba(224, 242, 254, 0.34);
+}
+
+.tl-event.is-very-high::before {
+  background: linear-gradient(180deg, #f0f9ff, #67e8f9, #2563eb);
+  box-shadow: 0 0 14px rgba(103, 232, 249, 0.9);
+}
+
+.tl-event.is-high {
+  border-color: rgba(147, 197, 253, 0.6);
+  box-shadow: 0 10px 28px rgba(37, 99, 235, 0.24), 0 0 18px rgba(96, 165, 250, 0.22), inset 0 1px 0 rgba(224, 242, 254, 0.24);
+}
+
+.tl-event.is-high::before {
+  background: linear-gradient(180deg, #e6f4ff, #3b82f6);
+  box-shadow: 0 0 12px rgba(96, 165, 250, 0.82);
+}
+
+.tl-event.is-compact {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  gap: 8px;
+}
+
+.tl-ev-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tl-ev-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tl-check {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.4px solid rgba(125, 211, 252, 0.56);
+  background: rgba(2, 14, 34, 0.55);
+  color: transparent;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: all 0.18s ease;
+}
+
+.tl-check:hover {
+  border-color: var(--text-bright);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+}
+
+.tl-event.is-done .tl-check {
+  background: linear-gradient(135deg, #38bdf8, #2563eb);
+  border-color: #bae6fd;
+  color: var(--text-bright);
+}
+
+.tl-ev-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tl-ev-meta {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tl-ev-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 25px;
+  font-size: 0.69rem;
+  color: var(--text-secondary);
+}
+
+.tl-live-chip {
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: rgba(56, 189, 248, 0.22);
+  border: 1px solid rgba(103, 232, 249, 0.62);
+  color: var(--text-bright);
+  font-size: 0.65rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-progress {
+  flex: 1;
+  max-width: 170px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(125, 211, 252, 0.16);
+  overflow: hidden;
+}
+
+.tl-progress-bar {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #38bdf8, #a5f3fc);
+  box-shadow: 0 0 8px rgba(103, 232, 249, 0.8);
+}
+
+.tl-unsched-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  background: rgba(2, 12, 30, 0.56);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 0.82rem;
+  line-height: 1;
+  opacity: 0;
+  transition: all 0.16s ease;
+}
+
+.tl-event:hover .tl-unsched-btn {
+  opacity: 1;
+}
+
+.tl-unsched-btn:hover {
+  color: var(--text-bright);
+  border-color: rgba(186, 230, 253, 0.62);
+}
+
+.tl-free-slot {
+  position: absolute;
+  left: 74px;
+  right: 16px;
+  border-radius: 12px;
+  border: 1px dashed rgba(125, 211, 252, 0.22);
+  background: rgba(14, 165, 233, 0.03);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: rgba(125, 211, 252, 0.56);
+  z-index: 3;
+  transition: all 0.2s ease;
+}
+
+.tl-free-slot:hover {
+  border-color: rgba(103, 232, 249, 0.54);
+  background: rgba(56, 189, 248, 0.08);
+  color: var(--text-bright);
+}
+
+.tl-drop-ghost {
+  position: absolute;
+  left: 74px;
+  right: 16px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(103, 232, 249, 0.8);
+  background: rgba(56, 189, 248, 0.18);
+  color: var(--text-bright);
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.tl-empty-hint {
+  position: absolute;
+  left: 74px;
+  right: 16px;
+  top: 34%;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px dashed rgba(125, 211, 252, 0.22);
+  background: rgba(4, 18, 44, 0.36);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.83rem;
+  z-index: 4;
+}
+
+/* Week View */
+.week-grid-shell {
+  border-radius: 18px;
+  overflow: auto;
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  background: linear-gradient(180deg, rgba(14, 116, 178, 0.24) 0%, rgba(7, 36, 84, 0.34) 52%, rgba(1, 6, 18, 0.76) 100%);
+}
+
+.week-dow-row {
+  display: grid;
+  grid-template-columns: 54px repeat(7, minmax(96px, 1fr));
+  border-bottom: 1px solid rgba(125, 211, 252, 0.14);
+  background: rgba(3, 14, 34, 0.48);
+}
+
+.week-dow-cell {
+  padding: 10px 6px;
+  text-align: center;
+  border-left: 1px solid rgba(125, 211, 252, 0.08);
+  background: transparent;
+  border-top: none;
+  border-right: none;
+  border-bottom: none;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  transition: background 0.18s ease;
+}
+
+.week-dow-cell:hover {
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.week-dow-cell strong {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 3px;
+  border-radius: 50%;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-dow-cell.is-today strong {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: var(--text-bright);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+}
+
+.week-dow-cell.is-selected {
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.week-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: 54px repeat(7, minmax(96px, 1fr));
+  height: 540px;
+}
+
+.week-axis {
+  position: relative;
+  border-right: 1px solid rgba(125, 211, 252, 0.1);
+}
+
+.week-axis-lbl {
+  position: absolute;
+  right: 7px;
+  font-size: 0.62rem;
+  color: rgba(125, 211, 252, 0.54);
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-50%);
+}
+
+.week-col {
+  position: relative;
+  border-left: 1px solid rgba(125, 211, 252, 0.08);
+}
+
+.week-col.is-selected {
+  background: rgba(56, 189, 248, 0.045);
+}
+
+.week-event {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  border-radius: 9px;
+  padding: 5px 7px;
+  background: linear-gradient(148deg, rgba(10, 42, 86, 0.72), rgba(4, 18, 44, 0.86));
+  border: 1px solid rgba(147, 217, 255, 0.24);
+  border-left: 2.5px solid #38bdf8;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.week-event.is-inprogress {
+  border-color: rgba(103, 232, 249, 0.64);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.24);
+}
+
+.week-event.is-very-high {
+  border-left-color: #e0f2fe;
+  border-color: rgba(186, 230, 253, 0.74);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+}
+
+.week-event.is-high {
+  border-left-color: #93c5fd;
+  border-color: rgba(147, 197, 253, 0.54);
+}
+
+.week-event.is-done {
+  opacity: 0.45;
+}
+
+.week-event strong {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--text-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.week-event span {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: #67e8f9;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.82);
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* ==================== ABYSSAL SCROLLBARS, SELECTS & CUSTOM TIME PICKER ==================== */
+
+select.field-input option {
+  background: #04132b;
+  color: var(--text-bright);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  body,
+  .depth-timeline-shell,
+  .unsched-list,
+  .week-grid-shell,
+  .cal-tp-col {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(125, 211, 252, 0.34) rgba(2, 12, 32, 0.36);
+  }
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.depth-timeline-shell::-webkit-scrollbar,
+.unsched-list::-webkit-scrollbar,
+.week-grid-shell::-webkit-scrollbar,
+.cal-tp-col::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track,
+.depth-timeline-shell::-webkit-scrollbar-track,
+.unsched-list::-webkit-scrollbar-track,
+.week-grid-shell::-webkit-scrollbar-track,
+.cal-tp-col::-webkit-scrollbar-track {
+  background: rgba(2, 12, 32, 0.34);
+  border-radius: 999px;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+.depth-timeline-shell::-webkit-scrollbar-thumb,
+.unsched-list::-webkit-scrollbar-thumb,
+.week-grid-shell::-webkit-scrollbar-thumb,
+.cal-tp-col::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(125, 211, 252, 0.38), rgba(56, 189, 248, 0.24));
+  border-radius: 999px;
+  border: 1px solid rgba(186, 230, 253, 0.16);
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+.depth-timeline-shell::-webkit-scrollbar-thumb:hover,
+.unsched-list::-webkit-scrollbar-thumb:hover,
+.week-grid-shell::-webkit-scrollbar-thumb:hover,
+.cal-tp-col::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(186, 230, 253, 0.56), rgba(56, 189, 248, 0.42));
+}
+
+html::-webkit-scrollbar-button,
+body::-webkit-scrollbar-button,
+.depth-timeline-shell::-webkit-scrollbar-button,
+.unsched-list::-webkit-scrollbar-button,
+.week-grid-shell::-webkit-scrollbar-button,
+.cal-tp-col::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner,
+.depth-timeline-shell::-webkit-scrollbar-corner,
+.unsched-list::-webkit-scrollbar-corner,
+.week-grid-shell::-webkit-scrollbar-corner,
+.cal-tp-col::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Custom Abyssal Frosted-Glass Time Picker */
+.tp-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.tp-trigger.is-empty {
+  color: var(--text-subtle);
+}
+
+.tp-trigger.is-open {
+  border-color: var(--accent-bright);
+  background: rgba(4, 22, 52, 0.78);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+}
+
+.tp-trigger svg {
+  flex-shrink: 0;
+  opacity: 0.76;
+  color: var(--accent-bright);
+}
+
+.abyssal-tp-popover {
+  position: fixed;
+  z-index: 120;
+  width: 236px;
+  padding: 14px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(8, 32, 70, 0.96) 0%, rgba(2, 11, 28, 0.98) 100%);
+  border: 1px solid rgba(125, 211, 252, 0.38);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  box-shadow: 0 22px 54px rgba(0, 4, 14, 0.78), 0 0 24px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(224, 242, 254, 0.24);
+  animation: tpPopIn 0.16s var(--ease-spring);
+}
+
+@keyframes tpPopIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.cal-tp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.cal-tp-title {
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.cal-tp-readout {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-bright);
+}
+
+.cal-tp-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cal-tp-col-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cal-tp-col-lbl {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--text-subtle);
+}
+
+.cal-tp-col {
+  height: 168px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: grid;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(2, 12, 30, 0.56);
+  border: 1px solid rgba(125, 211, 252, 0.14);
+}
+
+.cal-tp-opt {
+  width: 100%;
+  padding: 6px 0;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: all 0.14s ease;
+}
+
+.cal-tp-opt:hover {
+  color: var(--text-bright);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.cal-tp-opt.is-selected {
+  color: var(--text-bright);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.44), rgba(37, 99, 235, 0.50));
+  border-color: rgba(186, 230, 253, 0.65);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+}
+
+.cal-tp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(125, 211, 252, 0.14);
+}
+
+.cal-tp-clear {
+  padding: 6px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  background: rgba(6, 26, 60, 0.44);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  transition: all 0.16s ease;
+}
+
+.cal-tp-clear:hover {
+  color: var(--text-bright);
+  border-color: rgba(186, 230, 253, 0.5);
+}
+
+.cal-tp-done {
+  padding: 6px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(186, 230, 253, 0.6);
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  color: var(--text-bright);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.34), inset 0 1px 0 rgba(224, 242, 254, 0.36);
+}
+
+.cal-tp-done:hover {
+  border-color: var(--text-bright);
+  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.46);
+}
+
+@media (max-width: 980px) {
+  .cal-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ocean-caustics,
   .pulse-dot,
-  .chrono-card.is-complete .chrono-digits {
+  .chrono-card.is-complete .chrono-digits,
+  .manta-svg,
+  .manta-wing-left,
+  .manta-wing-right,
+  .now-dot::after {
     animation: none;
   }
 }
@@ -2000,12 +3534,83 @@ body[data-view="tasks"] .ocean-reef-floor {
   <!-- Background layers -->
   <div class="ocean-stage" aria-hidden="true">
     <div class="ocean-photo ocean-photo--tasks"></div>
+    <div class="ocean-photo ocean-photo--calendar"></div>
     <div class="ocean-photo ocean-photo--timer"></div>
     <div class="ocean-photo ocean-photo--speed"></div>
     <div class="ocean-gradient-overlay"></div>
     <div class="ocean-caustics"></div>
     <img class="ocean-reef-floor" id="oceanReefFloor" alt="" aria-hidden="true" />
     <canvas id="oceanCanvas"></canvas>
+    <div class="ocean-manta-layer" aria-hidden="true">
+      <svg class="manta-svg" viewBox="0 0 760 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="abyssMantaHalo" cx="50%" cy="48%" r="46%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.26" />
+            <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.09" />
+            <stop offset="100%" stop-color="#010612" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="abyssMantaBody" x1="180" y1="90" x2="540" y2="330" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.56" />
+            <stop offset="32%" stop-color="#0c4a8a" stop-opacity="0.72" />
+            <stop offset="72%" stop-color="#062148" stop-opacity="0.82" />
+            <stop offset="100%" stop-color="#020c22" stop-opacity="0.84" />
+          </linearGradient>
+          <linearGradient id="abyssMantaRim" x1="140" y1="60" x2="620" y2="310" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.82" />
+            <stop offset="45%" stop-color="#67e8f9" stop-opacity="0.50" />
+            <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.16" />
+          </linearGradient>
+          <linearGradient id="abyssMantaBelly" x1="300" y1="160" x2="460" y2="280" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.30" />
+            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.04" />
+          </linearGradient>
+          <filter id="abyssMantaGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <ellipse cx="380" cy="215" rx="310" ry="155" fill="url(#abyssMantaHalo)" />
+        <path d="M446 270 C505 322, 578 354, 672 372 C698 377, 722 378, 742 374" stroke="url(#abyssMantaRim)" stroke-width="2.4" stroke-linecap="round" opacity="0.6" />
+        <g class="manta-wing-left">
+          <path d="M342 150 C280 96, 178 44, 96 42 C122 106, 170 166, 250 202 C292 221, 326 232, 352 240 Z" fill="url(#abyssMantaBody)" stroke="url(#abyssMantaRim)" stroke-width="1.6" />
+          <path d="M114 54 C180 68, 252 108, 314 156" stroke="#bae6fd" stroke-width="1.2" opacity="0.44" />
+          <g filter="url(#abyssMantaGlow)" fill="#a5f3fc">
+            <circle cx="206" cy="112" r="3.2" opacity="0.72" />
+            <circle cx="232" cy="128" r="2.2" opacity="0.60" />
+            <circle cx="178" cy="96" r="2.0" opacity="0.58" />
+            <circle cx="256" cy="154" r="2.6" opacity="0.64" />
+            <circle cx="220" cy="158" r="1.8" opacity="0.50" />
+            <circle cx="288" cy="176" r="2.1" opacity="0.56" />
+          </g>
+        </g>
+        <g class="manta-wing-right">
+          <path d="M380 184 C458 176, 560 128, 650 86 C622 156, 558 228, 466 258 C430 270, 396 274, 370 264 Z" fill="url(#abyssMantaBody)" stroke="url(#abyssMantaRim)" stroke-width="1.6" />
+          <path d="M626 102 C560 144, 488 182, 412 198" stroke="#bae6fd" stroke-width="1.2" opacity="0.42" />
+          <g filter="url(#abyssMantaGlow)" fill="#a5f3fc">
+            <circle cx="536" cy="166" r="3.1" opacity="0.70" />
+            <circle cx="566" cy="144" r="2.1" opacity="0.56" />
+            <circle cx="504" cy="196" r="2.4" opacity="0.62" />
+            <circle cx="476" cy="222" r="1.9" opacity="0.50" />
+            <circle cx="592" cy="126" r="1.8" opacity="0.48" />
+          </g>
+        </g>
+        <path d="M294 166 C268 158, 250 148, 240 132 C258 128, 280 138, 304 152 C332 146, 360 156, 384 180 C412 206, 442 240, 456 274 C422 276, 382 268, 350 248 C312 224, 286 198, 294 166 Z" fill="url(#abyssMantaBody)" stroke="url(#abyssMantaRim)" stroke-width="1.8" />
+        <ellipse cx="364" cy="208" rx="46" ry="20" transform="rotate(28 364 208)" fill="url(#abyssMantaBelly)" />
+        <path d="M258 152 C242 152, 224 142, 214 128" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" opacity="0.66" />
+        <path d="M312 132 C304 114, 294 102, 280 96" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round" opacity="0.58" />
+        <path d="M316 168 C354 196, 396 232, 440 264" stroke="#e0f2fe" stroke-width="1.3" opacity="0.46" filter="url(#abyssMantaGlow)" />
+        <g fill="#7dd3fc" opacity="0.58">
+          <circle cx="136" cy="148" r="1.5" />
+          <circle cx="290" cy="264" r="1.8" />
+          <circle cx="486" cy="296" r="1.4" />
+          <circle cx="624" cy="214" r="1.6" />
+          <circle cx="578" cy="316" r="1.2" />
+        </g>
+      </svg>
+    </div>
     <div class="ocean-vignette"></div>
   </div>
 
@@ -2037,6 +3642,13 @@ body[data-view="tasks"] .ocean-reef-floor {
             <path d="M4 6l1.3 1.3L7.5 5M4 12l1.3 1.3L7.5 11M4 18l1.3 1.3L7.5 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
           <span>To-Do</span>
+        </button>
+        <button type="button" class="dock-pill" data-nav="calendar" title="Calendar (4 or C)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.8" />
+            <path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <span>Calendar</span>
         </button>
         <button type="button" class="dock-pill" data-nav="timer" title="Timer &amp; Stopwatch">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -2089,6 +3701,9 @@ body[data-view="tasks"] .ocean-reef-floor {
           </div>
         </div>
       </div>
+
+      <!-- Day Current Horizontal Time-Ribbon (Idea 4) -->
+      <section class="day-current glass-surface" id="dayCurrentCard" aria-label="Daily schedule current"></section>
 
       <!-- Composer Card -->
       <div class="composer-wrap tilt-card" data-tilt-strength="5">
@@ -2185,8 +3800,9 @@ body[data-view="tasks"] .ocean-reef-floor {
         </label>
         <div class="edit-row">
           <label class="field-group">
-            <span class="field-label">Priority</span>
+            <span class="field-label">Priority <span class="field-auto-hint" id="editPrioHint" hidden>(Auto)</span></span>
             <select id="editTaskPriority" class="field-input">
+              <option value="very-high">Very High</option>
               <option value="high">High</option>
               <option value="medium">Medium</option>
               <option value="low">Low</option>
@@ -2198,7 +3814,26 @@ body[data-view="tasks"] .ocean-reef-floor {
           </label>
           <label class="field-group">
             <span class="field-label">Time</span>
-            <input type="time" id="editTaskTime" class="field-input" />
+            <input type="hidden" id="editTaskTime" value="" />
+            <button type="button" class="field-input tp-trigger is-empty" id="editTaskTimeBtn" data-tp-target="editTaskTime" aria-label="Select time">
+              <span class="tp-val">--:--</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" />
+                <path d="M12 7.5v4.5l3 1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </label>
+          <label class="field-group">
+            <span class="field-label">Duration</span>
+            <select id="editTaskDuration" class="field-input">
+              <option value="15">15m</option>
+              <option value="30">30m</option>
+              <option value="45">45m</option>
+              <option value="60" selected>1h</option>
+              <option value="90">1h 30m</option>
+              <option value="120">2h</option>
+              <option value="180">3h</option>
+            </select>
           </label>
         </div>
         <label class="field-group">
@@ -2214,6 +3849,9 @@ body[data-view="tasks"] .ocean-reef-floor {
         </div>
       </form>
     </div>
+
+    <!-- ==================== VIEW 1B: CALENDAR (Depth-Zone Timeline & Manta Ray) ==================== -->
+    <section class="view view--calendar" id="view-calendar" aria-label="Calendar" hidden></section>
 
     <!-- ==================== VIEW 2: TIMER & STOPWATCH (with 2 swimming whales in BG) ==================== -->
     <section class="view view--timer" id="view-timer" aria-label="Timer and Stopwatch" hidden>
@@ -2401,6 +4039,9 @@ body[data-view="tasks"] .ocean-reef-floor {
     </section>
   </main>
 
+  <!-- Custom Abyssal Time Picker Popover -->
+  <div class="abyssal-tp-popover" id="abyssalTimePopover" role="dialog" aria-label="Select time" hidden></div>
+
   <!-- Toast notifications -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
   <script>
@@ -2520,7 +4161,7 @@ body[data-view="tasks"] .ocean-reef-floor {
   <script src="js/whale-reference-texture.js?v=20261222-3"></script>
   <script src="js/coral-reef-texture.js?v=20261222-1"></script>
   <script>(function(){var e=document.getElementById('oceanReefFloor');if(e&&typeof window.AbyssalCoralReef==='string')e.src=window.AbyssalCoralReef;})();</script>
-  <script src="js/abyssal-scene.js?v=20261222-8"></script>
+  <script src="js/abyssal-scene.js?v=20261224-1"></script>
   <script src="js/updater.js?v=20261222-1"></script>
   <script>
 
@@ -2555,6 +4196,7 @@ body[data-view="tasks"] .ocean-reef-floor {
   // View crossfade opacities
   const layerAlpha = {
     tasks: activeView === 'tasks' ? 1 : 0,
+    calendar: activeView === 'calendar' ? 1 : 0,
     timer: activeView === 'timer' ? 1 : 0,
     speed: activeView === 'speed' ? 1 : 0,
   };
@@ -3477,7 +5119,7 @@ body[data-view="tasks"] .ocean-reef-floor {
     time += motionDt;
 
     const fadeSpeed = 8.0 * dt;
-    ['tasks', 'timer', 'speed'].forEach((k) => {
+    ['tasks', 'calendar', 'timer', 'speed'].forEach((k) => {
       const target = activeView === k ? 1 : 0;
       layerAlpha[k] += (target - layerAlpha[k]) * Math.min(1, fadeSpeed);
       if (Math.abs(target - layerAlpha[k]) < 0.01) layerAlpha[k] = target;
@@ -3485,7 +5127,7 @@ body[data-view="tasks"] .ocean-reef-floor {
 
     ctx.clearRect(0, 0, width, height);
 
-    const beamIntensity = layerAlpha.tasks * 1.05 + layerAlpha.timer * 1.0 + layerAlpha.speed * 0.22;
+    const beamIntensity = layerAlpha.tasks * 1.05 + layerAlpha.calendar * 0.65 + layerAlpha.timer * 1.0 + layerAlpha.speed * 0.22;
     drawSunbeams(time, beamIntensity);
 
     // Tasks view: deep 3D reef ridges + 4 fixed 3D jellyfish
@@ -3514,7 +5156,7 @@ body[data-view="tasks"] .ocean-reef-floor {
       for (const whale of whales) drawWhale(whale, time, layerAlpha.timer);
     }
 
-    const particleAlphaFactor = layerAlpha.tasks * 1.0 + layerAlpha.timer * 0.95 + layerAlpha.speed * 0.28;
+    const particleAlphaFactor = layerAlpha.tasks * 1.0 + layerAlpha.calendar * 0.72 + layerAlpha.timer * 0.95 + layerAlpha.speed * 0.28;
     ctx.save();
     ctx.globalAlpha = particleAlphaFactor;
     updateAndDrawParticles(motionDt, time, layerAlpha.speed > 0.7 ? 0.55 : 1);
@@ -3540,6 +5182,7 @@ body[data-view="tasks"] .ocean-reef-floor {
       activeView = view;
       if (immediate) {
         layerAlpha.tasks = view === 'tasks' ? 1 : 0;
+        layerAlpha.calendar = view === 'calendar' ? 1 : 0;
         layerAlpha.timer = view === 'timer' ? 1 : 0;
         layerAlpha.speed = view === 'speed' ? 1 : 0;
       }
@@ -3547,6 +5190,198 @@ body[data-view="tasks"] .ocean-reef-floor {
   };
 })();
 </script>
+  <script>
+// ===== timepicker.js =====
+/**
+ * timepicker.js — Custom frosted-glass Abyssal time picker replacing native browser popups.
+ */
+(function () {
+  const popover = document.getElementById('abyssalTimePopover');
+  if (!popover) return;
+
+  const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+  const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
+
+  let activeInputId = null;
+  let activeTrigger = null;
+
+  function findTrigger(inputId) {
+    return document.querySelector(`[data-tp-target="${CSS.escape(inputId)}"]`);
+  }
+
+  function sync(inputId) {
+    const input = document.getElementById(inputId);
+    const btn = findTrigger(inputId);
+    if (!input || !btn) return;
+    const val = (input.value || '').trim();
+    const span = btn.querySelector('.tp-val');
+    if (span) span.textContent = val || '--:--';
+    btn.classList.toggle('is-empty', !val);
+  }
+
+  function setValue(inputId, val) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.value = val || '';
+    sync(inputId);
+    if (activeInputId === inputId && !popover.hidden) {
+      renderPopover(false);
+    }
+  }
+
+  function parseParts(val) {
+    if (!val || !val.includes(':')) return { h: '', m: '' };
+    const [h, m] = val.split(':');
+    return { h: (h || '').padStart(2, '0'), m: (m || '').padStart(2, '0') };
+  }
+
+  function positionPopover(btn) {
+    const rect = btn.getBoundingClientRect();
+    const popW = 236;
+    const popH = 268;
+    let left = rect.left;
+    if (left + popW > window.innerWidth - 12) {
+      left = Math.max(12, window.innerWidth - popW - 12);
+    }
+    let top = rect.bottom + 8;
+    if (top + popH > window.innerHeight - 12 && rect.top - popH - 8 > 12) {
+      top = rect.top - popH - 8;
+    } else if (top + popH > window.innerHeight - 12) {
+      top = Math.max(12, window.innerHeight - popH - 12);
+    }
+    popover.style.left = `${Math.round(left)}px`;
+    popover.style.top = `${Math.round(top)}px`;
+  }
+
+  function renderPopover(scrollSelected = false) {
+    if (!activeInputId) return;
+    const input = document.getElementById(activeInputId);
+    const val = input ? (input.value || '').trim() : '';
+    const { h, m } = parseParts(val);
+
+    popover.innerHTML = `
+      <div class="cal-tp-head">
+        <span class="cal-tp-title">Select Time</span>
+        <span class="cal-tp-readout">${val || '--:--'}</span>
+      </div>
+      <div class="cal-tp-cols">
+        <div class="cal-tp-col-wrap">
+          <span class="cal-tp-col-lbl">HR</span>
+          <div class="cal-tp-col" id="tpHourCol">
+            ${HOURS.map((hh) => `<button type="button" class="cal-tp-opt ${h === hh ? 'is-selected' : ''}" data-tp-hour="${hh}">${hh}</button>`).join('')}
+          </div>
+        </div>
+        <div class="cal-tp-col-wrap">
+          <span class="cal-tp-col-lbl">MIN</span>
+          <div class="cal-tp-col" id="tpMinCol">
+            ${MINUTES.map((mm) => `<button type="button" class="cal-tp-opt ${m === mm ? 'is-selected' : ''}" data-tp-min="${mm}">${mm}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="cal-tp-foot">
+        <button type="button" class="cal-tp-clear" data-tp-clear="1">Clear</button>
+        <button type="button" class="cal-tp-done" data-tp-done="1">Done</button>
+      </div>
+    `;
+
+    if (scrollSelected) {
+      const hCol = popover.querySelector('#tpHourCol');
+      const mCol = popover.querySelector('#tpMinCol');
+      const hSel = hCol && (hCol.querySelector('.is-selected') || hCol.querySelector('[data-tp-hour="09"]'));
+      const mSel = mCol && mCol.querySelector('.is-selected');
+      if (hSel && hCol) hCol.scrollTop = Math.max(0, hSel.offsetTop - hCol.clientHeight / 2 + hSel.offsetHeight / 2);
+      if (mSel && mCol) mCol.scrollTop = Math.max(0, mSel.offsetTop - mCol.clientHeight / 2 + mSel.offsetHeight / 2);
+    }
+  }
+
+  function close() {
+    if (activeTrigger) activeTrigger.classList.remove('is-open');
+    activeTrigger = null;
+    activeInputId = null;
+    popover.hidden = true;
+  }
+
+  function open(inputId, btn) {
+    if (activeInputId === inputId && !popover.hidden) {
+      close();
+      return;
+    }
+    if (activeTrigger) activeTrigger.classList.remove('is-open');
+    activeInputId = inputId;
+    activeTrigger = btn;
+    btn.classList.add('is-open');
+    popover.hidden = false;
+    renderPopover(true);
+    positionPopover(btn);
+  }
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-tp-target]');
+    if (trigger) {
+      e.preventDefault();
+      open(trigger.dataset.tpTarget, trigger);
+      return;
+    }
+    if (!popover.hidden && !popover.contains(e.target)) {
+      close();
+    }
+  });
+
+  popover.addEventListener('click', (e) => {
+    if (!activeInputId) return;
+    const input = document.getElementById(activeInputId);
+    if (!input) return;
+
+    const hourBtn = e.target.closest('[data-tp-hour]');
+    if (hourBtn) {
+      const cur = parseParts(input.value);
+      const nextM = cur.m || '00';
+      setValue(activeInputId, `${hourBtn.dataset.tpHour}:${nextM}`);
+      return;
+    }
+
+    const minBtn = e.target.closest('[data-tp-min]');
+    if (minBtn) {
+      const cur = parseParts(input.value);
+      const nextH = cur.h || '09';
+      setValue(activeInputId, `${nextH}:${minBtn.dataset.tpMin}`);
+      return;
+    }
+
+    if (e.target.closest('[data-tp-clear]')) {
+      setValue(activeInputId, '');
+      close();
+      return;
+    }
+
+    if (e.target.closest('[data-tp-done]')) {
+      close();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !popover.hidden) {
+      e.stopPropagation();
+      close();
+    }
+  }, true);
+
+  window.addEventListener('resize', () => {
+    if (!popover.hidden && activeTrigger && document.contains(activeTrigger)) {
+      positionPopover(activeTrigger);
+    } else if (!popover.hidden) {
+      close();
+    }
+  });
+
+  window.AbyssalTimePicker = {
+    sync,
+    setValue,
+    close,
+    isOpen: () => !popover.hidden,
+  };
+})();
+  </script>
   <script>
 // ===== tasks.js =====
 /**
@@ -3587,8 +5422,10 @@ body[data-view="tasks"] .ocean-reef-floor {
     editId: document.getElementById('editTaskId'),
     editTitle: document.getElementById('editTaskTitle'),
     editPriority: document.getElementById('editTaskPriority'),
+    editPrioHint: document.getElementById('editPrioHint'),
     editDate: document.getElementById('editTaskDate'),
     editTime: document.getElementById('editTaskTime'),
+    editDuration: document.getElementById('editTaskDuration'),
     editNote: document.getElementById('editTaskNote'),
   };
 
@@ -3596,6 +5433,13 @@ body[data-view="tasks"] .ocean-reef-floor {
   let currentFilter = 'all';
   let searchQuery = '';
   let sortMode = 'priority';
+  const listeners = new Set();
+
+  function notifyChange() {
+    listeners.forEach((fn) => {
+      try { fn(tasks); } catch (_) { /* ignore listener errors */ }
+    });
+  }
 
   function formatDateISO(date) {
     const y = date.getFullYear();
@@ -3732,10 +5576,34 @@ body[data-view="tasks"] .ocean-reef-floor {
     return div.innerHTML;
   }
 
+  const PRIO_RANK = { 'very-high': 0, high: 1, medium: 2, low: 3, none: 4 };
+  const PRIO_LABELS = { 'very-high': 'Very High', high: 'High', medium: 'Medium', low: 'Low' };
+
+  function computeCalendarPriority(dueDate) {
+    if (!dueDate) return null;
+    const parts = String(dueDate).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+    const now = new Date();
+    const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const dueUTC = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    const diffDays = Math.round((dueUTC - todayUTC) / 86_400_000);
+    if (diffDays <= 0) return 'very-high';
+    if (diffDays === 1) return 'high';
+    if (diffDays === 2) return 'medium';
+    return 'low';
+  }
+
+  function getEffectivePriority(task) {
+    return computeCalendarPriority(task && task.dueDate) || (task && task.priority) || 'none';
+  }
+
   function updateStats() {
     const active = tasks.filter((t) => !t.completed);
     const done = tasks.filter((t) => t.completed);
-    const highActive = active.filter((t) => t.priority === 'high');
+    const highActive = active.filter((t) => {
+      const p = getEffectivePriority(t);
+      return p === 'very-high' || p === 'high';
+    });
     const overdue = active.filter((t) => getDeadlineInfo(t).state === 'overdue');
     const today = active.filter((t) => getDeadlineInfo(t).state === 'today');
 
@@ -3751,15 +5619,14 @@ body[data-view="tasks"] .ocean-reef-floor {
     }
   }
 
-  const PRIO_RANK = { high: 0, medium: 1, low: 2, none: 3 };
-
   function getFilteredTasks() {
     const q = searchQuery.trim().toLowerCase();
     const list = tasks.filter((t) => {
       const dl = getDeadlineInfo(t);
+      const effPrio = getEffectivePriority(t);
       if (currentFilter === 'active' && t.completed) return false;
       if (currentFilter === 'completed' && !t.completed) return false;
-      if (currentFilter === 'high' && (t.priority !== 'high' || t.completed)) return false;
+      if (currentFilter === 'high' && ((effPrio !== 'very-high' && effPrio !== 'high') || t.completed)) return false;
       if (currentFilter === 'today' && (dl.state !== 'today' || t.completed)) return false;
       if (currentFilter === 'overdue' && (dl.state !== 'overdue' || t.completed)) return false;
       if (q) {
@@ -3772,14 +5639,14 @@ body[data-view="tasks"] .ocean-reef-floor {
     list.sort((a, b) => {
       if (a.completed !== b.completed) return a.completed ? 1 : -1;
       if (sortMode === 'priority') {
-        const p = (PRIO_RANK[a.priority] ?? 3) - (PRIO_RANK[b.priority] ?? 3);
+        const p = (PRIO_RANK[getEffectivePriority(a)] ?? 4) - (PRIO_RANK[getEffectivePriority(b)] ?? 4);
         if (p !== 0) return p;
         return getDeadlineInfo(a).ts - getDeadlineInfo(b).ts;
       }
       if (sortMode === 'deadline') {
         const d = getDeadlineInfo(a).ts - getDeadlineInfo(b).ts;
         if (d !== 0) return d;
-        return (PRIO_RANK[a.priority] ?? 3) - (PRIO_RANK[b.priority] ?? 3);
+        return (PRIO_RANK[getEffectivePriority(a)] ?? 4) - (PRIO_RANK[getEffectivePriority(b)] ?? 4);
       }
       if (sortMode === 'title') {
         return a.title.localeCompare(b.title);
@@ -3810,6 +5677,7 @@ body[data-view="tasks"] .ocean-reef-floor {
         els.emptyTitle.textContent = 'Calm waters ahead';
         els.emptyDesc.textContent = 'Add your first task above.';
       }
+      notifyChange();
       return;
     }
 
@@ -3818,16 +5686,16 @@ body[data-view="tasks"] .ocean-reef-floor {
 
     for (const task of visible) {
       const dl = getDeadlineInfo(task);
+      const effPrio = getEffectivePriority(task);
       const item = document.createElement('article');
       item.className = `task-item tilt-card${task.completed ? ' is-completed' : ''}`;
       item.dataset.id = task.id;
-      item.dataset.priority = task.priority;
+      item.dataset.priority = effPrio;
       item.dataset.tiltStrength = '4';
 
-      const prioBadge =
-        task.priority === 'high' || task.priority === 'low'
-          ? `<span class="badge badge--${task.priority}">${task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}</span>`
-          : '';
+      const prioBadge = PRIO_LABELS[effPrio]
+        ? `<span class="badge badge--${effPrio}">${PRIO_LABELS[effPrio]}</span>`
+        : '';
       const deadlineBadge =
         dl.state !== 'none'
           ? `<span class="badge badge--deadline${dl.state === 'overdue' ? ' badge--overdue' : dl.state === 'today' ? ' badge--today' : ''}">
@@ -3872,6 +5740,7 @@ body[data-view="tasks"] .ocean-reef-floor {
 
     els.taskList.appendChild(frag);
     if (window.TiltFX) window.TiltFX.scan(els.taskList);
+    notifyChange();
   }
 
   // Priority pills
@@ -3991,19 +5860,41 @@ body[data-view="tasks"] .ocean-reef-floor {
   });
 
   // Edit modal
+  function syncEditPriorityFromDate() {
+    if (!els.editDate || !els.editPriority) return;
+    const autoPrio = computeCalendarPriority(els.editDate.value);
+    if (autoPrio) {
+      els.editPriority.value = autoPrio;
+      els.editPriority.disabled = true;
+      if (els.editPrioHint) els.editPrioHint.hidden = false;
+    } else {
+      els.editPriority.disabled = false;
+      if (els.editPrioHint) els.editPrioHint.hidden = true;
+    }
+  }
+
   function openEditModal(task) {
     els.editId.value = task.id;
     els.editTitle.value = task.title;
-    els.editPriority.value = task.priority;
     els.editDate.value = task.dueDate || '';
+    els.editPriority.value = getEffectivePriority(task) !== 'none' ? getEffectivePriority(task) : 'medium';
     els.editTime.value = task.dueTime || '';
+    if (window.AbyssalTimePicker) window.AbyssalTimePicker.sync('editTaskTime');
+    if (els.editDuration) els.editDuration.value = String(task.durationMins || 60);
     els.editNote.value = task.note || '';
+    syncEditPriorityFromDate();
     els.editBackdrop.hidden = false;
     els.editModal.hidden = false;
     els.editTitle.focus();
   }
 
+  if (els.editDate) {
+    els.editDate.addEventListener('input', syncEditPriorityFromDate);
+    els.editDate.addEventListener('change', syncEditPriorityFromDate);
+  }
+
   function closeEditModal() {
+    if (window.AbyssalTimePicker) window.AbyssalTimePicker.close();
     els.editBackdrop.hidden = true;
     els.editModal.hidden = true;
   }
@@ -4018,9 +5909,10 @@ body[data-view="tasks"] .ocean-reef-floor {
     const task = tasks.find((t) => t.id === id);
     if (!task) return;
     task.title = els.editTitle.value.trim() || task.title;
-    task.priority = els.editPriority.value;
     task.dueDate = els.editDate.value;
+    task.priority = computeCalendarPriority(task.dueDate) || els.editPriority.value;
     task.dueTime = els.editTime.value;
+    if (els.editDuration) task.durationMins = Number(els.editDuration.value) || 60;
     task.note = els.editNote.value.trim();
     saveTasks();
     render();
@@ -4029,10 +5921,94 @@ body[data-view="tasks"] .ocean-reef-floor {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !els.editModal.hidden) {
+    if (e.key === 'Escape' && !els.editModal.hidden && !(window.AbyssalTimePicker && window.AbyssalTimePicker.isOpen())) {
       closeEditModal();
     }
   });
+
+  // Public bridge for Calendar view & Day Current ribbon
+  window.AbyssalTasks = {
+    getTasks: () => tasks,
+    formatDateISO,
+    computeCalendarPriority,
+    getEffectivePriority,
+    PRIO_LABELS,
+    toggleTask(id) {
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      task.completed = !task.completed;
+      saveTasks();
+      render();
+      window.showToast && window.showToast(task.completed ? 'Task completed' : 'Task reopened');
+    },
+    openEdit(id) {
+      const task = tasks.find((t) => t.id === id);
+      if (task) openEditModal(task);
+    },
+    scheduleTask(id, dueDate, dueTime, durationMins) {
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      task.dueDate = dueDate || '';
+      task.dueTime = dueTime || '';
+      task.priority = computeCalendarPriority(task.dueDate) || task.priority || 'medium';
+      if (durationMins) task.durationMins = Number(durationMins) || 60;
+      saveTasks();
+      render();
+      window.showToast && window.showToast(dueTime ? `Scheduled at ${dueTime}` : 'Task updated');
+    },
+    unscheduleTask(id) {
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      task.dueTime = '';
+      saveTasks();
+      render();
+      window.showToast && window.showToast('Moved to untimed tasks');
+    },
+    addTaskFromCalendar({ title, dueDate, dueTime, durationMins, priority }) {
+      const clean = (title || '').trim();
+      if (!clean) return null;
+      const newTask = {
+        id: cryptoId(),
+        title: clean,
+        note: '',
+        priority: computeCalendarPriority(dueDate) || priority || 'medium',
+        dueDate: dueDate || '',
+        dueTime: dueTime || '',
+        durationMins: Number(durationMins) || 60,
+        completed: false,
+        createdAt: Date.now(),
+      };
+      tasks.unshift(newTask);
+      saveTasks();
+      render();
+      window.showToast && window.showToast(dueTime ? `Scheduled for ${dueTime}` : 'Task added');
+      return newTask;
+    },
+    highlightTaskCard(id) {
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      const currentlyVisible = getFilteredTasks().some((t) => t.id === id);
+      if (!currentlyVisible) {
+        currentFilter = 'all';
+        searchQuery = '';
+        if (els.searchInput) els.searchInput.value = '';
+        els.filterTabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.filter === 'all'));
+        render();
+      }
+      const card = els.taskList.querySelector(`.task-item[data-id="${CSS.escape(id)}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.remove('is-calendar-pulse');
+        void card.offsetWidth;
+        card.classList.add('is-calendar-pulse');
+        setTimeout(() => card.classList.remove('is-calendar-pulse'), 1600);
+      }
+    },
+    subscribe(fn) {
+      if (typeof fn === 'function') listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
 
   loadTasks();
   render();
@@ -4811,6 +6787,757 @@ body[data-view="tasks"] .ocean-reef-floor {
 })();
 </script>
   <script>
+// ===== calendar.js =====
+/**
+ * calendar.js — Dedicated Depth-Zone Calendar view (Idea 1) & Day Current ribbon (Idea 4).
+ * Syncs live with window.AbyssalTasks (abyssal_tasks_v1) with strict cool-blue Abyssal styling.
+ */
+(function () {
+  const DAY_START_HR = 8;
+  const DAY_END_HR = 23;
+  const DAY_SPAN = DAY_END_HR - DAY_START_HR;
+  const PX_PER_HR = 54;
+  const TRACK_TOP_PAD = 14;
+
+  const ribbonEl = document.getElementById('dayCurrentCard');
+  const viewEl = document.getElementById('view-calendar');
+  if (!ribbonEl && !viewEl) return;
+
+  function toISO(date) {
+    if (window.AbyssalTasks && window.AbyssalTasks.formatDateISO) {
+      return window.AbyssalTasks.formatDateISO(date);
+    }
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  function parseISO(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function shiftISO(iso, deltaDays) {
+    const dt = parseISO(iso);
+    dt.setDate(dt.getDate() + deltaDays);
+    return toISO(dt);
+  }
+
+  function todayISO() {
+    return toISO(new Date());
+  }
+
+  function nowDecimalHour() {
+    const n = new Date();
+    return n.getHours() + n.getMinutes() / 60;
+  }
+
+  function parseTimeToHour(hhmm) {
+    if (!hhmm || typeof hhmm !== 'string') return null;
+    const parts = hhmm.split(':');
+    if (parts.length < 2) return null;
+    const h = Number(parts[0]);
+    const m = Number(parts[1]);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+    return h + m / 60;
+  }
+
+  function fmtHour(hr) {
+    const totalMins = Math.round(hr * 60);
+    const h = Math.floor(totalMins / 60) % 24;
+    const m = totalMins % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  function fmtDur(mins) {
+    const m = Math.round(mins);
+    const h = Math.floor(m / 60);
+    const rem = m % 60;
+    if (h && rem) return `${h}h ${rem}m`;
+    if (h) return `${h}h`;
+    return `${rem}m`;
+  }
+
+  function esc(str) {
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : String(str);
+    return div.innerHTML;
+  }
+
+  function formatDayHeading(iso) {
+    const dt = parseISO(iso);
+    const dow = dt.toLocaleDateString([], { weekday: 'short' });
+    const mon = dt.toLocaleDateString([], { month: 'short' });
+    return {
+      dow,
+      mon,
+      day: dt.getDate(),
+      year: dt.getFullYear(),
+      full: `${dow}, ${dt.getDate()} ${mon} ${dt.getFullYear()}`,
+      short: `${dow} ${dt.getDate()} ${mon}`,
+    };
+  }
+
+  const initDate = parseISO(todayISO());
+  const state = {
+    selectedDate: todayISO(),
+    calYear: initDate.getFullYear(),
+    calMonth: initDate.getMonth(),
+    calMode: 'day', // 'day' | 'week'
+    prefillTime: '',
+    dragTaskId: null,
+  };
+
+  function allTasks() {
+    return window.AbyssalTasks ? window.AbyssalTasks.getTasks() : [];
+  }
+
+  function timedTasksForDate(iso) {
+    return allTasks()
+      .filter((t) => t.dueDate === iso && t.dueTime)
+      .map((t) => {
+        const startHr = parseTimeToHour(t.dueTime);
+        const durMins = Number(t.durationMins) || 60;
+        return { task: t, startHr, durMins, durHr: durMins / 60 };
+      })
+      .filter((item) => item.startHr !== null)
+      .sort((a, b) => a.startHr - b.startHr);
+  }
+
+  function untimedActiveTasks() {
+    return allTasks().filter((t) => !t.completed && (!t.dueDate || !t.dueTime));
+  }
+
+  function findFreeSlots(timedList, minHours = 1.0) {
+    const slots = [];
+    let cursor = 9.0;
+    const endBound = 21.0;
+    for (const item of timedList) {
+      const s = Math.max(cursor, item.startHr);
+      const e = item.startHr + item.durHr;
+      if (s - cursor >= minHours) {
+        slots.push({ start: cursor, end: Math.min(s, endBound), durHr: Math.min(s, endBound) - cursor });
+      }
+      if (e > cursor) cursor = Math.min(e, endBound);
+    }
+    if (endBound - cursor >= minHours) {
+      slots.push({ start: cursor, end: endBound, durHr: endBound - cursor });
+    }
+    return slots.slice(0, 3);
+  }
+
+  function syncMonthToSelected() {
+    const dt = parseISO(state.selectedDate);
+    state.calYear = dt.getFullYear();
+    state.calMonth = dt.getMonth();
+  }
+
+  // ==================== IDEA 4: DAY CURRENT RIBBON ====================
+  function renderDayCurrent() {
+    if (!ribbonEl) return;
+    const iso = state.selectedDate;
+    const tIso = todayISO();
+    const isToday = iso === tIso;
+    const info = formatDayHeading(iso);
+    const timed = timedTasksForDate(iso);
+    const untimedCount = allTasks().filter((t) => !t.completed && (!t.dueTime || (t.dueDate === iso && !t.dueTime))).length;
+    const nowHr = nowDecimalHour();
+
+    const capsulesHtml = timed.length
+      ? timed.map(({ task, startHr, durMins, durHr }) => {
+          const clampedStart = Math.max(DAY_START_HR, Math.min(DAY_END_HR - 0.5, startHr));
+          const leftPct = ((clampedStart - DAY_START_HR) / DAY_SPAN) * 100;
+          const rawWidthPct = (durHr / DAY_SPAN) * 100;
+          const widthPct = Math.max(8, Math.min(100 - leftPct, rawWidthPct));
+          const isLive = !task.completed && isToday && nowHr >= startHr && nowHr <= startHr + durHr;
+          const minsLeft = isLive ? Math.max(1, Math.round((startHr + durHr - nowHr) * 60)) : 0;
+          const rangeText = `${fmtHour(startHr)}–${fmtHour(startHr + durHr)}`;
+          const effPrio = window.AbyssalTasks && window.AbyssalTasks.getEffectivePriority ? window.AbyssalTasks.getEffectivePriority(task) : task.priority;
+          const prioLabel = window.AbyssalTasks && window.AbyssalTasks.PRIO_LABELS ? window.AbyssalTasks.PRIO_LABELS[effPrio] : '';
+          const tip = `${rangeText} · ${task.title}${prioLabel && !task.completed ? ` · ${prioLabel}` : ''}${isLive ? ` · In progress · ${minsLeft}m left` : (task.completed ? ' · Completed' : '')}`;
+          const tipEdge = leftPct < 14 ? 'tip-left' : (leftPct + widthPct > 86 ? 'tip-right' : '');
+          const cls = [
+            'dc-capsule',
+            task.completed ? 'is-done' : '',
+            isLive ? 'is-inprogress' : '',
+            !task.completed && effPrio === 'very-high' ? 'is-very-high' : '',
+            !task.completed && effPrio === 'high' ? 'is-high' : '',
+            tipEdge,
+          ].filter(Boolean).join(' ');
+
+          return `
+            <button type="button" class="${cls}" style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%" data-dc-task="${esc(task.id)}" aria-label="${esc(tip)}">
+              <span class="dc-capsule-label">${task.completed ? '✓ ' : ''}${esc(task.title)}</span>
+              <span class="dc-tooltip">${esc(tip)}</span>
+            </button>
+          `;
+        }).join('')
+      : `<button type="button" class="dc-empty-btn" data-dc-open="1">No timed blocks on ${esc(info.short)} · Open Calendar to plan</button>`;
+
+    const showNow = isToday && nowHr >= 7.5 && nowHr <= 23.5;
+    const nowClamped = Math.max(DAY_START_HR, Math.min(DAY_END_HR, nowHr));
+    const nowPct = ((nowClamped - DAY_START_HR) / DAY_SPAN) * 100;
+    const nowHtml = showNow
+      ? `<div class="dc-now" style="left:${nowPct.toFixed(2)}%"><span class="dc-now-label">NOW · ${fmtHour(nowHr)}</span></div>`
+      : '';
+
+    ribbonEl.innerHTML = `
+      <div class="dc-head">
+        <div class="dc-left">
+          <button type="button" class="dc-mini-btn" data-dc-shift="-1" aria-label="Previous day">‹</button>
+          <span class="dc-title">${isToday ? "Today's Current" : 'Day Current'} · ${esc(info.short)}</span>
+          <button type="button" class="dc-mini-btn" data-dc-shift="1" aria-label="Next day">›</button>
+          ${!isToday ? `<button type="button" class="dc-today-chip" data-dc-today="1">Today</button>` : ''}
+        </div>
+        <div class="dc-right">
+          ${untimedCount ? `<button type="button" class="dc-untimed-badge" data-dc-open="1">${untimedCount} untimed</button>` : ''}
+          <button type="button" class="dc-open-btn" data-dc-open="1">Open Calendar ↗</button>
+        </div>
+      </div>
+      <div class="dc-track-wrap">
+        <span class="dc-zone-hint" style="left:2%">Sunlit</span>
+        <span class="dc-zone-hint" style="left:32%">Twilight</span>
+        <span class="dc-zone-hint" style="right:2%">Deep</span>
+        <div class="dc-track">
+          ${capsulesHtml}
+          ${nowHtml}
+        </div>
+        <div class="dc-ticks">
+          <span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>23:00</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // ==================== IDEA 1: DEDICATED CALENDAR VIEW ====================
+  function buildMiniMonthHTML() {
+    const dows = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    const first = new Date(state.calYear, state.calMonth, 1);
+    const startOffset = (first.getDay() + 6) % 7; // Mon-first
+    const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+    const prevDays = new Date(state.calYear, state.calMonth, 0).getDate();
+    const tIso = todayISO();
+    const busyDates = new Set(allTasks().filter((t) => t.dueDate && !t.completed).map((t) => t.dueDate));
+
+    let html = dows.map((d) => `<span class="mini-dow">${d}</span>`).join('');
+    for (let i = startOffset - 1; i >= 0; i--) {
+      const day = prevDays - i;
+      const dt = new Date(state.calYear, state.calMonth - 1, day);
+      const iso = toISO(dt);
+      html += `<button type="button" class="mini-day is-dim" data-cal-pick="${iso}">${day}</button>`;
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const cls = [
+        'mini-day',
+        iso === state.selectedDate ? 'is-selected' : '',
+        iso === tIso ? 'is-today' : '',
+        busyDates.has(iso) ? 'has-dot' : '',
+      ].filter(Boolean).join(' ');
+      html += `<button type="button" class="${cls}" data-cal-pick="${iso}">${day}</button>`;
+    }
+    const totalCells = startOffset + daysInMonth;
+    const trailing = (7 - (totalCells % 7)) % 7;
+    for (let day = 1; day <= trailing; day++) {
+      const dt = new Date(state.calYear, state.calMonth + 1, day);
+      const iso = toISO(dt);
+      html += `<button type="button" class="mini-day is-dim" data-cal-pick="${iso}">${day}</button>`;
+    }
+    return html;
+  }
+
+  function buildDayTimelineHTML(iso) {
+    const totalH = DAY_SPAN * PX_PER_HR + TRACK_TOP_PAD + 14;
+    const timed = timedTasksForDate(iso);
+    const isToday = iso === todayISO();
+    const nowHr = nowDecimalHour();
+    const showNow = isToday && nowHr >= 7.5 && nowHr <= 23.5;
+    const nowClamped = Math.max(DAY_START_HR, Math.min(DAY_END_HR, nowHr));
+
+    let hoursHtml = '';
+    for (let h = DAY_START_HR; h <= 22; h++) {
+      const y = TRACK_TOP_PAD + (h - DAY_START_HR) * PX_PER_HR;
+      const isMajor = h % 2 === 0;
+      const isNearNow = showNow && isMajor && Math.abs(nowClamped - h) <= 0.48;
+      hoursHtml += `
+        <div class="hour-row ${isMajor ? 'is-major' : ''} ${isNearNow ? 'is-near-now' : ''}" style="top:${y}px">
+          ${isMajor ? `<span class="hour-label">${String(h).padStart(2, '0')}:00</span>` : ''}
+          <span class="hour-line"></span>
+        </div>
+      `;
+    }
+
+    const zonesHtml = `
+      <span class="zone-label" style="top:${TRACK_TOP_PAD + 6}px">SUNLIT · 08–12</span>
+      <span class="zone-label" style="top:${TRACK_TOP_PAD + (12 - DAY_START_HR) * PX_PER_HR + 8}px">TWILIGHT · 12–18</span>
+      <span class="zone-label" style="top:${TRACK_TOP_PAD + (18 - DAY_START_HR) * PX_PER_HR + 8}px">DEEP · 18–23</span>
+    `;
+
+    const freeSlots = timed.length ? findFreeSlots(timed, 1.0) : [];
+    const freeHtml = freeSlots.map((slot) => {
+      const top = TRACK_TOP_PAD + (slot.start - DAY_START_HR) * PX_PER_HR + 4;
+      const h = Math.max(slot.durHr * PX_PER_HR - 8, 30);
+      return `<button type="button" class="tl-free-slot" style="top:${top}px;height:${h}px" data-cal-fill="${fmtHour(slot.start)}">+ ${fmtDur(slot.durHr * 60)} free · Click to schedule at ${fmtHour(slot.start)}</button>`;
+    }).join('');
+
+    const eventsHtml = timed.map(({ task, startHr, durMins, durHr }) => {
+      const clampedStart = Math.max(DAY_START_HR, Math.min(DAY_END_HR - 0.5, startHr));
+      const clampedDur = Math.max(0.45, Math.min(DAY_END_HR - clampedStart, durHr));
+      const top = TRACK_TOP_PAD + (clampedStart - DAY_START_HR) * PX_PER_HR + 2;
+      const h = Math.max(clampedDur * PX_PER_HR - 4, 28);
+      const isLive = !task.completed && isToday && nowHr >= startHr && nowHr <= startHr + durHr;
+      const pct = isLive ? Math.min(100, Math.max(8, Math.round(((nowHr - startHr) / durHr) * 100))) : 0;
+      const minsLeft = isLive ? Math.max(1, Math.round((startHr + durHr - nowHr) * 60)) : 0;
+      const isCompact = h < 48;
+      const effPrio = window.AbyssalTasks && window.AbyssalTasks.getEffectivePriority ? window.AbyssalTasks.getEffectivePriority(task) : task.priority;
+      const cls = [
+        'tl-event',
+        task.completed ? 'is-done' : '',
+        isLive ? 'is-inprogress' : '',
+        !task.completed && effPrio === 'very-high' ? 'is-very-high' : '',
+        !task.completed && effPrio === 'high' ? 'is-high' : '',
+        isCompact ? 'is-compact' : '',
+      ].filter(Boolean).join(' ');
+      const range = `${fmtHour(startHr)}–${fmtHour(startHr + durHr)}`;
+      const prioTag = !task.completed && effPrio === 'very-high'
+        ? '<span class="badge badge--very-high">Very High</span>'
+        : (!task.completed && effPrio === 'high' ? '<span class="badge badge--high">High</span>' : '');
+
+      if (isCompact) {
+        return `
+          <div class="${cls}" style="top:${top}px;height:${h}px" draggable="true" data-tl-task="${esc(task.id)}" data-drag-id="${esc(task.id)}">
+            <div class="tl-ev-left">
+              <button type="button" class="tl-check" data-tl-toggle="${esc(task.id)}" aria-label="Toggle ${esc(task.title)}">${task.completed ? '✓' : ''}</button>
+              <span class="tl-ev-title">${esc(task.title)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="tl-ev-meta">${fmtHour(startHr)} · ${fmtDur(durMins)}</span>
+              <button type="button" class="tl-unsched-btn" data-tl-unsched="${esc(task.id)}" title="Remove time (move to untimed)">×</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="${cls}" style="top:${top}px;height:${h}px" draggable="true" data-tl-task="${esc(task.id)}" data-drag-id="${esc(task.id)}">
+          <div class="tl-ev-top">
+            <div class="tl-ev-left">
+              <button type="button" class="tl-check" data-tl-toggle="${esc(task.id)}" aria-label="Toggle ${esc(task.title)}">${task.completed ? '✓' : ''}</button>
+              <span class="tl-ev-title">${esc(task.title)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              ${prioTag}
+              <span class="tl-ev-meta">${fmtDur(durMins)}</span>
+              <button type="button" class="tl-unsched-btn" data-tl-unsched="${esc(task.id)}" title="Remove time (move to untimed)">×</button>
+            </div>
+          </div>
+          <div class="tl-ev-sub">
+            <span>${range}</span>
+            ${isLive ? `<span class="tl-live-chip">In progress · ${minsLeft}m left</span><span class="tl-progress"><span class="tl-progress-bar" style="width:${pct}%"></span></span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const emptyHtml = !timed.length
+      ? `<div class="tl-empty-hint"><strong style="color:var(--text-bright);display:block;margin-bottom:4px">Open waters on ${esc(formatDayHeading(iso).short)}</strong>Add a scheduled task on the left, or drag an untimed task onto any hour slot.</div>`
+      : '';
+
+    const nowHtml = showNow
+      ? `<div class="now-indicator" style="top:${TRACK_TOP_PAD + (nowClamped - DAY_START_HR) * PX_PER_HR}px"><span class="now-pill">NOW · ${fmtHour(nowHr)}</span><span class="now-dot"></span><span class="now-line"></span></div>`
+      : '';
+
+    return `
+      <div class="depth-timeline-shell" id="calTimelineScroll">
+        <div class="depth-track" id="calDropTrack" style="height:${totalH}px">
+          <div class="depth-particles"></div>
+          ${hoursHtml}
+          ${zonesHtml}
+          ${freeHtml}
+          ${eventsHtml}
+          ${emptyHtml}
+          ${nowHtml}
+          <div class="tl-drop-ghost" id="calDropGhost" hidden></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildWeekGridHTML() {
+    const base = parseISO(state.selectedDate);
+    const monOffset = (base.getDay() + 6) % 7;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() - monOffset);
+    const weekDates = Array.from({ length: 7 }, (_, i) => {
+      const dt = new Date(monday);
+      dt.setDate(monday.getDate() + i);
+      return toISO(dt);
+    });
+    const tIso = todayISO();
+    const nowHr = nowDecimalHour();
+    const pxHr = 36;
+
+    const head = `<div class="week-dow-row"><span></span>${weekDates.map((iso) => {
+      const info = formatDayHeading(iso);
+      const cls = ['week-dow-cell', iso === tIso ? 'is-today' : '', iso === state.selectedDate ? 'is-selected' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-week-pick="${iso}">${esc(info.dow)}<br><strong>${info.day}</strong></button>`;
+    }).join('')}</div>`;
+
+    let axis = '';
+    for (let h = 9; h <= 21; h += 2) {
+      axis += `<span class="week-axis-lbl" style="top:${(h - DAY_START_HR) * pxHr}px">${String(h).padStart(2, '0')}:00</span>`;
+    }
+
+    const cols = weekDates.map((iso) => {
+      const timed = timedTasksForDate(iso);
+      const isToday = iso === tIso;
+      const evs = timed.map(({ task, startHr, durMins, durHr }) => {
+        const clampedStart = Math.max(DAY_START_HR, Math.min(DAY_END_HR - 0.5, startHr));
+        const clampedDur = Math.max(0.55, Math.min(DAY_END_HR - clampedStart, durHr));
+        const top = (clampedStart - DAY_START_HR) * pxHr + 2;
+        const h = Math.max(clampedDur * pxHr - 4, 24);
+        const isLive = !task.completed && isToday && nowHr >= startHr && nowHr <= startHr + durHr;
+        const effPrio = window.AbyssalTasks && window.AbyssalTasks.getEffectivePriority ? window.AbyssalTasks.getEffectivePriority(task) : task.priority;
+        const cls = ['week-event', task.completed ? 'is-done' : '', isLive ? 'is-inprogress' : '', !task.completed && effPrio === 'very-high' ? 'is-very-high' : '', !task.completed && effPrio === 'high' ? 'is-high' : ''].filter(Boolean).join(' ');
+        return `<button type="button" class="${cls}" style="top:${top}px;height:${h}px" data-tl-task="${esc(task.id)}"><strong>${task.completed ? '✓ ' : ''}${esc(task.title)}</strong><span>${fmtHour(startHr)} · ${fmtDur(durMins)}</span></button>`;
+      }).join('');
+      const nowLine = isToday && nowHr >= 7.5 && nowHr <= 23.5
+        ? `<div class="week-now-line" style="top:${(Math.max(DAY_START_HR, Math.min(DAY_END_HR, nowHr)) - DAY_START_HR) * pxHr}px"></div>`
+        : '';
+      return `<div class="week-col ${iso === state.selectedDate ? 'is-selected' : ''}">${evs}${nowLine}</div>`;
+    }).join('');
+
+    return `<div class="week-grid-shell">${head}<div class="week-body"><div class="week-axis">${axis}</div>${cols}</div></div>`;
+  }
+
+  function renderCalendarView() {
+    if (!viewEl) return;
+    if (window.AbyssalTimePicker) window.AbyssalTimePicker.close();
+    const prevTitleEl = viewEl.querySelector('#calQuickTitle');
+    const prevDraft = prevTitleEl ? prevTitleEl.value : '';
+    const prevTime = state.prefillTime || (viewEl.querySelector('#calQuickTime')?.value || '');
+    const monthName = new Date(state.calYear, state.calMonth, 1).toLocaleDateString([], { month: 'long', year: 'numeric' });
+    const info = formatDayHeading(state.selectedDate);
+    const untimed = untimedActiveTasks();
+    const autoPrio = window.AbyssalTasks && window.AbyssalTasks.computeCalendarPriority ? window.AbyssalTasks.computeCalendarPriority(state.selectedDate) : 'medium';
+    const autoPrioLabel = (window.AbyssalTasks && window.AbyssalTasks.PRIO_LABELS && window.AbyssalTasks.PRIO_LABELS[autoPrio]) || 'Medium';
+
+    viewEl.innerHTML = `
+      <div class="cal-layout">
+        <aside class="cal-rail glass-surface">
+          <div>
+            <div class="mini-cal-head">
+              <span class="mini-cal-title">${esc(monthName)}</span>
+              <div style="display:flex;gap:3px">
+                <button type="button" class="dc-mini-btn" data-cal-month="-1" aria-label="Previous month">‹</button>
+                <button type="button" class="dc-mini-btn" data-cal-month="1" aria-label="Next month">›</button>
+              </div>
+            </div>
+            <div class="mini-cal-grid">${buildMiniMonthHTML()}</div>
+          </div>
+
+          <div class="cal-rail-divider"></div>
+
+          <div>
+            <p class="cal-section-label">Quick Schedule · ${esc(info.day + ' ' + info.mon)}</p>
+            <form class="cal-quick-form" id="calQuickForm" autocomplete="off">
+              <input type="text" id="calQuickTitle" class="field-input field-input--compact" placeholder="Task title..." maxlength="160" value="${esc(prevDraft)}" required />
+              <div class="cal-quick-row">
+                <input type="hidden" id="calQuickTime" value="${esc(prevTime)}" />
+                <button type="button" class="field-input field-input--compact tp-trigger ${prevTime ? '' : 'is-empty'}" id="calQuickTimeBtn" data-tp-target="calQuickTime" aria-label="Start time">
+                  <span class="tp-val">${prevTime ? esc(prevTime) : '--:--'}</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7" />
+                    <path d="M12 7.5v4.5l3 1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <select id="calQuickDur" class="field-input field-input--compact" aria-label="Duration">
+                  <option value="15">15m</option>
+                  <option value="30">30m</option>
+                  <option value="45">45m</option>
+                  <option value="60" selected>1h</option>
+                  <option value="90">1h 30m</option>
+                  <option value="120">2h</option>
+                  <option value="180">3h</option>
+                </select>
+              </div>
+              <div class="cal-quick-bottom">
+                <span class="cal-auto-prio">Auto: <span class="badge badge--${esc(autoPrio)}">${esc(autoPrioLabel)}</span></span>
+                <button type="submit" class="cal-quick-btn">+ Add</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="cal-rail-divider"></div>
+
+          <div>
+            <p class="cal-section-label">Untimed Tasks · Drag or click</p>
+            <div class="unsched-list">
+              ${untimed.length ? untimed.map((t) => {
+                const uPrio = window.AbyssalTasks && window.AbyssalTasks.getEffectivePriority ? window.AbyssalTasks.getEffectivePriority(t) : t.priority;
+                const uLabel = (window.AbyssalTasks && window.AbyssalTasks.PRIO_LABELS && window.AbyssalTasks.PRIO_LABELS[uPrio]) || '';
+                return `
+                <button type="button" class="unsched-item" draggable="true" data-unsched-place="${esc(t.id)}" data-drag-id="${esc(t.id)}">
+                  <span class="drag-dots" aria-hidden="true">⋮⋮</span>
+                  <span class="unsched-body">
+                    <span class="unsched-title" style="display:block">${esc(t.title)}</span>
+                    <span class="unsched-meta" style="display:block">${fmtDur(Number(t.durationMins) || 60)}${uLabel ? ` · ${esc(uLabel)}` : ''} · ${t.dueDate ? t.dueDate : 'No date'}</span>
+                  </span>
+                  <span style="color:var(--accent-bright);font-size:0.86rem">+</span>
+                </button>
+              `;
+              }).join('') : '<div class="unsched-empty">All active tasks have a scheduled time.</div>'}
+            </div>
+          </div>
+        </aside>
+
+        <div class="cal-main glass-surface">
+          <div class="cal-main-head">
+            <div class="cal-head-left">
+              <button type="button" class="dc-mini-btn" data-cal-shift="${state.calMode === 'week' ? -7 : -1}" aria-label="Previous">‹</button>
+              <h1 class="cal-head-title">${esc(info.full)}</h1>
+              <button type="button" class="dc-mini-btn" data-cal-shift="${state.calMode === 'week' ? 7 : 1}" aria-label="Next">›</button>
+              <button type="button" class="dc-today-chip" data-cal-today="1">Today</button>
+            </div>
+            <div class="cal-seg-switch" role="tablist" aria-label="Calendar view mode">
+              <button type="button" class="cal-seg-btn ${state.calMode === 'day' ? 'is-active' : ''}" data-cal-mode="day">Day</button>
+              <button type="button" class="cal-seg-btn ${state.calMode === 'week' ? 'is-active' : ''}" data-cal-mode="week">Week</button>
+            </div>
+          </div>
+          ${state.calMode === 'day' ? buildDayTimelineHTML(state.selectedDate) : buildWeekGridHTML()}
+        </div>
+      </div>
+    `;
+
+    state.prefillTime = '';
+  }
+
+  function renderAll() {
+    renderDayCurrent();
+    if (viewEl && !viewEl.hidden) renderCalendarView();
+  }
+
+  // ==================== EVENTS ====================
+  if (ribbonEl) {
+    ribbonEl.addEventListener('click', (e) => {
+      const shift = e.target.closest('[data-dc-shift]');
+      if (shift) {
+        state.selectedDate = shiftISO(state.selectedDate, Number(shift.dataset.dcShift));
+        syncMonthToSelected();
+        renderAll();
+        return;
+      }
+      if (e.target.closest('[data-dc-today]')) {
+        state.selectedDate = todayISO();
+        syncMonthToSelected();
+        renderAll();
+        return;
+      }
+      if (e.target.closest('[data-dc-open]')) {
+        if (window.AppRouter) window.AppRouter.switchView('calendar');
+        return;
+      }
+      const cap = e.target.closest('[data-dc-task]');
+      if (cap && window.AbyssalTasks) {
+        window.AbyssalTasks.highlightTaskCard(cap.dataset.dcTask);
+      }
+    });
+  }
+
+  if (viewEl) {
+    viewEl.addEventListener('click', (e) => {
+      const m = e.target.closest('[data-cal-month]');
+      if (m) {
+        const dt = new Date(state.calYear, state.calMonth + Number(m.dataset.calMonth), 1);
+        state.calYear = dt.getFullYear();
+        state.calMonth = dt.getMonth();
+        renderCalendarView();
+        return;
+      }
+      const pick = e.target.closest('[data-cal-pick]');
+      if (pick) {
+        state.selectedDate = pick.dataset.calPick;
+        syncMonthToSelected();
+        renderAll();
+        return;
+      }
+      const wPick = e.target.closest('[data-week-pick]');
+      if (wPick) {
+        state.selectedDate = wPick.dataset.weekPick;
+        state.calMode = 'day';
+        syncMonthToSelected();
+        renderAll();
+        return;
+      }
+      const s = e.target.closest('[data-cal-shift]');
+      if (s) {
+        state.selectedDate = shiftISO(state.selectedDate, Number(s.dataset.calShift));
+        syncMonthToSelected();
+        renderAll();
+        return;
+      }
+      if (e.target.closest('[data-cal-today]')) {
+        state.selectedDate = todayISO();
+        syncMonthToSelected();
+        renderAll();
+        return;
+      }
+      const mode = e.target.closest('[data-cal-mode]');
+      if (mode) {
+        state.calMode = mode.dataset.calMode;
+        renderCalendarView();
+        return;
+      }
+      const fill = e.target.closest('[data-cal-fill]');
+      if (fill) {
+        if (window.AbyssalTimePicker) {
+          window.AbyssalTimePicker.setValue('calQuickTime', fill.dataset.calFill);
+        } else {
+          const tInput = viewEl.querySelector('#calQuickTime');
+          if (tInput) tInput.value = fill.dataset.calFill;
+        }
+        const titleInput = viewEl.querySelector('#calQuickTitle');
+        if (titleInput) titleInput.focus();
+        return;
+      }
+      const place = e.target.closest('[data-unsched-place]');
+      if (place && window.AbyssalTasks) {
+        const timed = timedTasksForDate(state.selectedDate);
+        const slots = findFreeSlots(timed, 0.75);
+        const targetHr = slots.length ? slots[0].start : 18.0;
+        window.AbyssalTasks.scheduleTask(place.dataset.unschedPlace, state.selectedDate, fmtHour(targetHr));
+        return;
+      }
+      const un = e.target.closest('[data-tl-unsched]');
+      if (un && window.AbyssalTasks) {
+        e.stopPropagation();
+        window.AbyssalTasks.unscheduleTask(un.dataset.tlUnsched);
+        return;
+      }
+      const tog = e.target.closest('[data-tl-toggle]');
+      if (tog && window.AbyssalTasks) {
+        e.stopPropagation();
+        window.AbyssalTasks.toggleTask(tog.dataset.tlToggle);
+        return;
+      }
+      const ev = e.target.closest('[data-tl-task]');
+      if (ev && window.AbyssalTasks) {
+        window.AbyssalTasks.openEdit(ev.dataset.tlTask);
+      }
+    });
+
+    viewEl.addEventListener('submit', (e) => {
+      if (e.target.id !== 'calQuickForm') return;
+      e.preventDefault();
+      const title = (viewEl.querySelector('#calQuickTitle')?.value || '').trim();
+      const time = viewEl.querySelector('#calQuickTime')?.value || '';
+      const dur = Number(viewEl.querySelector('#calQuickDur')?.value) || 60;
+      const prio = (window.AbyssalTasks && window.AbyssalTasks.computeCalendarPriority && window.AbyssalTasks.computeCalendarPriority(state.selectedDate)) || 'medium';
+      if (!title || !window.AbyssalTasks) return;
+      window.AbyssalTasks.addTaskFromCalendar({
+        title,
+        dueDate: state.selectedDate,
+        dueTime: time,
+        durationMins: dur,
+        priority: prio,
+      });
+      const titleEl = viewEl.querySelector('#calQuickTitle');
+      if (titleEl) { titleEl.value = ''; titleEl.focus(); }
+    });
+
+    // HTML5 drag-and-drop scheduling onto the Depth-Zone timeline (30-min snap)
+    viewEl.addEventListener('dragstart', (e) => {
+      const item = e.target.closest('[data-drag-id]');
+      if (!item) return;
+      state.dragTaskId = item.dataset.dragId;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', state.dragTaskId);
+    });
+
+    viewEl.addEventListener('dragend', () => {
+      state.dragTaskId = null;
+      const track = viewEl.querySelector('#calDropTrack');
+      const ghost = viewEl.querySelector('#calDropGhost');
+      if (track) track.classList.remove('is-drag-over');
+      if (ghost) ghost.hidden = true;
+    });
+
+    function snapDropHour(e, track) {
+      const rect = track.getBoundingClientRect();
+      const rawHr = DAY_START_HR + (e.clientY - rect.top - TRACK_TOP_PAD) / PX_PER_HR;
+      const snapped = Math.round(rawHr * 2) / 2;
+      return Math.max(DAY_START_HR, Math.min(22.5, snapped));
+    }
+
+    viewEl.addEventListener('dragover', (e) => {
+      const track = e.target.closest('#calDropTrack');
+      if (!track || !state.dragTaskId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      track.classList.add('is-drag-over');
+      const hr = snapDropHour(e, track);
+      const ghost = viewEl.querySelector('#calDropGhost');
+      if (ghost) {
+        ghost.hidden = false;
+        ghost.style.top = `${TRACK_TOP_PAD + (hr - DAY_START_HR) * PX_PER_HR}px`;
+        ghost.textContent = `Drop at ${fmtHour(hr)}`;
+      }
+    });
+
+    viewEl.addEventListener('dragleave', (e) => {
+      const track = e.target.closest('#calDropTrack');
+      if (track && !track.contains(e.relatedTarget)) {
+        track.classList.remove('is-drag-over');
+        const ghost = viewEl.querySelector('#calDropGhost');
+        if (ghost) ghost.hidden = true;
+      }
+    });
+
+    viewEl.addEventListener('drop', (e) => {
+      const track = e.target.closest('#calDropTrack');
+      if (!track) return;
+      e.preventDefault();
+      const id = e.dataTransfer.getData('text/plain') || state.dragTaskId;
+      track.classList.remove('is-drag-over');
+      const ghost = viewEl.querySelector('#calDropGhost');
+      if (ghost) ghost.hidden = true;
+      state.dragTaskId = null;
+      if (!id || !window.AbyssalTasks) return;
+      const hr = snapDropHour(e, track);
+      window.AbyssalTasks.scheduleTask(id, state.selectedDate, fmtHour(hr));
+    });
+  }
+
+  if (window.AbyssalTasks && window.AbyssalTasks.subscribe) {
+    window.AbyssalTasks.subscribe(renderAll);
+  }
+
+  window.AbyssalCalendar = {
+    onViewEnter() {
+      syncMonthToSelected();
+      renderCalendarView();
+      if (state.calMode === 'day' && state.selectedDate === todayISO()) {
+        const scroller = document.getElementById('calTimelineScroll');
+        if (scroller) {
+          const targetY = Math.max(0, (nowDecimalHour() - DAY_START_HR - 2.5) * PX_PER_HR);
+          scroller.scrollTop = targetY;
+        }
+      }
+    },
+    setDate(iso) {
+      state.selectedDate = iso;
+      syncMonthToSelected();
+      renderAll();
+    },
+    renderAll,
+  };
+
+  renderAll();
+  setInterval(() => {
+    if (window.AbyssalTimePicker && window.AbyssalTimePicker.isOpen()) return;
+    renderAll();
+  }, 30_000);
+})();
+  </script>
+  <script>
 // ===== app.js =====
 /**
  * app.js — View routing (hash-synced), keyboard shortcuts & toasts.
@@ -4818,6 +7545,7 @@ body[data-view="tasks"] .ocean-reef-floor {
 (function () {
   const VIEW_LABELS = {
     tasks: 'To-Do List',
+    calendar: 'Calendar',
     timer: 'Timer & Stopwatch',
     speed: 'Network Speed',
   };
@@ -4828,6 +7556,7 @@ body[data-view="tasks"] .ocean-reef-floor {
     navBtns: document.querySelectorAll('[data-nav]'),
     views: {
       tasks: document.getElementById('view-tasks'),
+      calendar: document.getElementById('view-calendar'),
       timer: document.getElementById('view-timer'),
       speed: document.getElementById('view-speed'),
     },
@@ -4858,6 +7587,9 @@ body[data-view="tasks"] .ocean-reef-floor {
     }
 
     if (window.OceanFX) window.OceanFX.setView(view, !updateHash);
+    if (view === 'calendar' && window.AbyssalCalendar) {
+      window.AbyssalCalendar.onViewEnter();
+    }
     if (window.TimerModule) window.TimerModule.syncVisibility();
     if (view === 'speed' && window.SpeedChecker) {
       window.SpeedChecker.onViewEnter();
@@ -4909,6 +7641,7 @@ body[data-view="tasks"] .ocean-reef-floor {
     if (e.key === '1') switchView('tasks');
     else if (e.key === '2') switchView('timer');
     else if (e.key === '3') switchView('speed');
+    else if (e.key === '4' || e.key === 'c' || e.key === 'C') switchView('calendar');
   });
 
   window.showToast = showToast;
