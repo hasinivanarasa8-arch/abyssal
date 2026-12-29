@@ -1,6 +1,6 @@
 # Abyssal
 
-A lightweight deep-ocean workspace combining a **To-Do List**, **Focus Timer & Stopwatch** and an **Network Speed test** — packaged with **Tauri v2** for both **Windows** and **macOS**.
+A lightweight deep-ocean workspace combining a **To-Do List**, **Calendar**, **Focus Timer & Stopwatch**, and **Network Speed** test — packaged with **Tauri v2** for both **Windows** and **macOS**.
 
 ## Downloads
 
@@ -13,6 +13,30 @@ Grab the latest installers from the **Releases** page (no website hosting requir
   - *First open:* Right-click the app → **Open** (or allow in **System Settings → Privacy & Security → Open Anyway**).
 
 > **Automatic updates:** Starting with **v1.2.0**, Abyssal checks GitHub Releases silently on launch and offers a one-click in-app **Update now** prompt whenever a newer signed release is published.
+
+## Architecture & Development
+
+Abyssal uses a zero-bundler vanilla **HTML / CSS / JS + local Three.js** frontend wrapped in a lightweight **Rust + Tauri v2** desktop shell (`Windows` and `macOS` Apple Silicon/Intel, including a native macOS overlay titlebar).
+
+### Run Locally
+
+Requires Node.js and a Rust toolchain (plus Tauri v2 platform prerequisites):
+
+```bash
+npm install
+npm run build        # copies runtime assets into dist/ via scripts/prepare-dist.mjs
+npm run tauri dev    # launches the desktop app in dev mode
+npm run tauri build  # builds platform installers
+```
+
+## Contributor & AI-Assisted Workflow
+
+Multi-workstream sprints and substantive changes follow two lightweight engineering workflows:
+
+- **Manager Mode (File-Locked Parallel Waves):** Run multi-workstream sprints as a pure orchestrator—assigning non-overlapping file allowlists and lock lists across **2–3 parallel workers per wave**, with verified build/check checkpoints and clean commits between waves.
+- **Pre-Merge Code Audit (`auto-audit-before-merge`):** Before committing, merging to `main`, or cutting a release for substantive code changes, run an independent, fresh-context, read-only adversarial diff audit. Fix all verified `CRITICAL`, `HIGH`, and `MEDIUM` findings and re-verify builds/checks before pushing.
+
+See [`HANDOFF.md`](HANDOFF.md) for the full architecture map, script load-order contracts, minimalist design guardrails, verification commands, and step-by-step workflow checklists.
 
 ## Building Releases
 

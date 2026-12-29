@@ -1,11 +1,7 @@
 /**
- * ocean.js — Ultra-rich 3D-depth procedural deep-ocean canvas backdrop:
- * - Multi-plane parallax depth: overhead surface dome, caustic light ribbons, feathered volumetric sunbeams,
- *   far/mid/near reef ridges, glowing micro-bubbles & drifting depth-of-field bokeh plankton
- * - Tasks view fallback: fixed jellyfish silhouettes; the WebGL scene supplies
- *   the animated multi-part 3D jellyfish when WebGL is available
- * - Timer view: TWO majestic articulated swimming whales (1 BIG + 1 SMALL calf) with rim lighting & bubbles
- * - Speed view: calm, minimal ambient blue stillness (fast.com-inspired)
+ * ocean.js — Procedural deep-ocean Canvas2D fallback renderer.
+ * Runs only when the primary WebGL scene (window.Abyssal3D) is unavailable.
+ * Automatically pauses its animation loop when the tab/window is hidden.
  */
 (function () {
   // The locally bundled WebGL scene replaces this Canvas2D renderer when it
@@ -14,6 +10,7 @@
   const canvas = document.getElementById('oceanCanvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
+  if (!ctx) return;
 
   let width = 0;
   let height = 0;
@@ -28,6 +25,7 @@
   // View crossfade opacities
   const layerAlpha = {
     tasks: activeView === 'tasks' ? 1 : 0,
+    calendar: activeView === 'calendar' ? 1 : 0,
     timer: activeView === 'timer' ? 1 : 0,
     speed: activeView === 'speed' ? 1 : 0,
   };
@@ -73,69 +71,41 @@
   // 4 static 3D bioluminescent jellyfish across real depth planes
   const jellies = [
     {
-      // Bright foreground jellyfish, with smaller, softer forms behind it.
       baseX: 0.82, baseY: 0.32, size: 106, phase: 0.2, depth: 0.95, alpha: 0.98, tilt: -0.12,
       hueShift: 0, tentacles: 17,
     },
     {
-      // Medium midground-left jellyfish
       baseX: 0.12, baseY: 0.42, size: 58, phase: 1.9, depth: 0.78, alpha: 0.74, tilt: 0.16,
       hueShift: 8, tentacles: 11,
     },
     {
-      // Mid-lower left floating jellyfish
       baseX: 0.18, baseY: 0.76, size: 44, phase: 3.4, depth: 0.62, alpha: 0.56, tilt: 0.10,
       hueShift: -6, tentacles: 8,
     },
     {
-      // Smaller deep-background jellyfish near bottom-right for 3D depth separation
       baseX: 0.88, baseY: 0.72, size: 36, phase: 4.8, depth: 0.45, alpha: 0.44, tilt: -0.10,
       hueShift: 12, tentacles: 7,
     },
   ];
 
-  // TWO swimming whales for Timer & Stopwatch view:
-  // 1) BIG adult humpback whale
-  // 2) SMALL calf whale
+  // A single, subdued adult humpback frames the timer in the fallback scene.
   const whales = [
     {
       name: 'big',
-      // Keep the adult in a slow left-side lane so it frames, rather than
-      // crossing, the timer card.
-      x: 0.18,
-      laneMin: 0.12,
-      laneMax: 0.24,
-      y: 0.47,
-      scale: 1.08,
-      dir: 1,
-      speed: 0.013,
-      phase: 0.0,
-      tailFreq: 1.12,
-      bobAmp: 10,
-      bobFreq: 0.35,
-      alpha: 0.78,
-      depth: 0.46,
-      angleBias: -0.045,
-      bubbles: [],
-    },
-    {
-      name: 'small',
-      // The calf holds a higher, more distant lane on the opposite side.
-      x: 0.83,
+      x: 0.82,
       laneMin: 0.76,
-      laneMax: 0.91,
-      y: 0.34,
-      scale: 0.72,
+      laneMax: 0.88,
+      y: 0.76,
+      scale: 0.78,
       dir: 1,
-      speed: 0.015,
-      phase: 1.9,
-      tailFreq: 1.52,
-      bobAmp: 8,
-      bobFreq: 0.50,
-      alpha: 0.62,
-      depth: 0.30,
-      angleBias: -0.035,
-      bubbles: [],
+      phase: 0.0,
+      driftPhase: 0,
+      tailFreq: 0.52,
+      bobAmp: 3,
+      bobFreq: 0.12,
+      alpha: 0.76,
+      depth: 0.46,
+      angleBias: -0.018,
     },
   ];
 
@@ -220,15 +190,6 @@
     };
   }
 
-  /**
-   * Renders a rich, volumetric 3D bioluminescent jellyfish with:
-   * - multi-layer glowing halo
-   * - long gossamer trailing tentacles
-   * - ruffled translucent ribbon oral arms
-   * - sculpted radial-ribbed 3D bell with a glowing inner core
-   * - layered, shimmering oral arms and tentacles
-   * - specular glass highlights and bioluminescent glints
-   */
   function drawJellyfish3D(j, viewAlpha) {
     if (viewAlpha <= 0.01) return;
 
@@ -254,7 +215,7 @@
     ctx.arc(0, 0, s * 2.05, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Back trailing gossamer tentacles (drawn behind oral arms for true 3D depth)
+    // 2. Back trailing gossamer tentacles
     ctx.lineCap = 'round';
     const tCount = j.tentacles;
     for (let i = 0; i < tCount; i++) {
@@ -289,7 +250,6 @@
       ctx.stroke();
       ctx.shadowBlur = 0;
 
-      // Tiny bioluminescent sparkle node along outer tentacles
       if (bright && i % 4 === 0) {
         const sparkAlpha = 0.35;
         ctx.fillStyle = `rgba(224, 242, 254, ${sparkAlpha})`;
@@ -299,7 +259,7 @@
       }
     }
 
-    // 3. Layered, frilled oral arms: broad translucent folds beneath the bell.
+    // 3. Layered, frilled oral arms
     for (let a = 0; a < 4; a++) {
       const offset = (a - 1.5) * s * 0.12;
       const armLen = s * (2.2 + ((a + 1) % 3) * 0.2);
@@ -350,7 +310,7 @@
       ctx.shadowBlur = 0;
     }
 
-    // 4. Soft cyan-lit rim underneath the smooth translucent bell.
+    // 4. Soft cyan-lit rim underneath the translucent bell
     const bowlGrad = ctx.createRadialGradient(0, bellH * 0.02, bellW * 0.12, 0, bellH * 0.1, bellW);
     bowlGrad.addColorStop(0, `hsla(${hue - 3}, 98%, 71%, ${Math.min(0.6, 0.36 * glow)})`);
     bowlGrad.addColorStop(0.62, `hsla(${hue + 23}, 90%, 45%, 0.28)`);
@@ -360,7 +320,7 @@
     ctx.ellipse(0, bellH * 0.04, bellW * 0.94, bellH * 0.12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 5. Inner glowing 3D core / clover rings (seen through the translucent dome!)
+    // 5. Inner glowing 3D core / clover rings
     const coreGrad = ctx.createRadialGradient(-bellW * 0.08, -bellH * 0.2, 2, 0, -bellH * 0.16, bellW * 0.58);
     coreGrad.addColorStop(0, `hsla(${hue - 4}, 100%, 91%, ${Math.min(0.94, 0.72 * glow)})`);
     coreGrad.addColorStop(0.36, `hsla(${hue}, 100%, 63%, ${Math.min(0.68, 0.4 * glow)})`);
@@ -371,7 +331,6 @@
     ctx.ellipse(0, -bellH * 0.16, bellW * 0.48, bellH * 0.3, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Translucent inner lobes hint through the blue glass without cluttering the bell.
     ctx.strokeStyle = `rgba(179, 246, 255, ${Math.min(0.46, 0.25 * glow)})`;
     ctx.lineWidth = Math.max(0.8, s * 0.012);
     for (let g = -1; g <= 1; g++) {
@@ -408,7 +367,6 @@
     ctx.fillStyle = crownGlow;
     ctx.fillRect(-bellW, -bellH * 1.2, bellW * 2, bellH * 1.4);
 
-    // Fine fan-shaped radial ribs give the bell a visible glass-dome structure.
     ctx.lineCap = 'round';
     for (let rib = -9; rib <= 9; rib++) {
       const spread = rib / 9;
@@ -442,7 +400,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // Outer luminous rim and a soft specular highlight across the upper-left crown.
     ctx.beginPath();
     ctx.moveTo(-bellW, bellH * 0.04);
     ctx.bezierCurveTo(-bellW * 0.98, -bellH * 1.08, bellW * 0.98, -bellH * 1.08, bellW, bellH * 0.04);
@@ -463,7 +420,6 @@
     ctx.ellipse(-bellW * 0.28, -bellH * 0.42, bellW * 0.36, bellH * 0.17, -0.45, 0, Math.PI * 2);
     ctx.fill();
 
-    // Scattered specular plankton glints make the translucent bell feel wet and glassy.
     ctx.shadowColor = 'rgba(86, 224, 255, 0.95)';
     for (let i = 0; i < 16 + Math.round(j.depth * 10); i++) {
       const spread = Math.sin(i * 12.9898 + j.phase * 2.3);
@@ -500,7 +456,6 @@
     if (viewAlpha <= 0.01) return;
     ctx.save();
 
-    // Far parallax ridge
     ctx.globalAlpha = viewAlpha * 0.56;
     const gFar = ctx.createLinearGradient(0, height * 0.70, 0, height);
     gFar.addColorStop(0, 'rgba(12, 48, 108, 0.45)');
@@ -523,7 +478,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Near foreground ridge (moves faster for crisp 3D depth parallax!)
     ctx.globalAlpha = viewAlpha * 0.86;
     const gNear = ctx.createLinearGradient(0, height * 0.76, 0, height);
     gNear.addColorStop(0, 'rgba(7, 32, 74, 0.62)');
@@ -546,7 +500,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Cyan rim highlight along near reef silhouette
     const rimGrad = ctx.createLinearGradient(0, height * 0.78, width, height * 0.84);
     rimGrad.addColorStop(0, 'rgba(56, 189, 248, 0.26)');
     rimGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.06)');
@@ -563,8 +516,6 @@
     ctx.save();
     ctx.globalAlpha = viewAlpha;
 
-    // Keep the center quiet so the task interface stays legible. A few large,
-    // differently shaped plants frame the lower corners like a real reef.
     const clusters = [
       { x: 0.018, h: 0.28, type: 'kelp', phase: 0.1, scale: 1.05 },
       { x: 0.082, h: 0.19, type: 'fan', phase: 1.7, scale: 0.86 },
@@ -586,7 +537,6 @@
       ctx.lineCap = 'round';
 
       if (plant.type === 'kelp') {
-        // Broad ribbon blades with a darker center and a fine lit edge.
         for (let blade = 0; blade < 3; blade++) {
           const offset = (blade - 1) * 11 * plant.scale;
           const bladeHeight = tall * (0.68 + blade * 0.11);
@@ -616,7 +566,6 @@
           ctx.lineWidth = 1.05;
           ctx.stroke();
 
-          // Sparse side veins catch the simulated surface light.
           for (let vein = 1; vein <= 3; vein++) {
             const f = vein * 0.19;
             const y = -bladeHeight * f;
@@ -630,7 +579,6 @@
           }
         }
       } else if (plant.type === 'fan') {
-        // Gorgonian fan coral: raised base, radial branches, and a fine mesh.
         const coralH = tall * 0.82;
         const coralW = Math.max(30, Math.min(72, width * 0.052)) * plant.scale;
         const baseY = -coralH * 0.08;
@@ -640,7 +588,6 @@
         coralGlow.addColorStop(0.5, 'rgba(34, 153, 183, 0.42)');
         coralGlow.addColorStop(1, 'rgba(6, 48, 91, 0.82)');
 
-        // Arc-shaped outer branches form the recognisable fan silhouette.
         for (let branch = 0; branch <= 10; branch++) {
           const u = branch / 10 - 0.5;
           const tipX = side * coralW * u;
@@ -666,7 +613,6 @@
         ctx.fillStyle = 'rgba(4, 29, 67, 0.86)';
         ctx.fill();
       } else {
-        // Small anemone cushions with independently swaying, glowing tips.
         const domeW = Math.max(22, Math.min(42, width * 0.032)) * plant.scale;
         const domeH = tall * 0.33;
         const domeY = -domeH * 0.24;
@@ -706,7 +652,6 @@
       ctx.restore();
     }
 
-    // Reef-polyp silhouettes anchor the scene and catch only a trace of light.
     for (const sideIndex of [0, 1]) {
       const x = sideIndex ? width * 0.94 : width * 0.06;
       const y = height * 0.965;
@@ -728,22 +673,58 @@
     }
     ctx.restore();
   }
-  function drawStarfish(cx,cy,radius,rotation,alpha){
-    ctx.save();ctx.translate(cx,cy);ctx.rotate(rotation);ctx.globalAlpha=alpha;const g=ctx.createRadialGradient(-radius*.22,-radius*.3,2,0,0,radius*1.1);g.addColorStop(0,'rgba(125,211,252,.98)');g.addColorStop(.52,'rgba(37,124,190,.95)');g.addColorStop(1,'rgba(5,39,86,.98)');ctx.shadowColor='rgba(56,189,248,.38)';ctx.shadowBlur=22;ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2===0?radius:radius*.43,x=Math.cos(a)*r,y=Math.sin(a)*r;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='rgba(186,230,253,.48)';ctx.lineWidth=1.2;ctx.stroke();
-    for(let arm=0;arm<5;arm++){const a=-Math.PI/2+arm*Math.PI*2/5;ctx.save();ctx.rotate(a);ctx.strokeStyle='rgba(224,242,254,.24)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-radius*.15);ctx.quadraticCurveTo(-radius*.06,-radius*.55,0,-radius*.86);ctx.stroke();for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(Math.sin(k*5+arm)*radius*.08,-radius*(.35+k*.14),1.4,0,Math.PI*2);ctx.fillStyle='rgba(224,242,254,.48)';ctx.fill();}ctx.restore();}ctx.restore();
+
+  function drawStarfish(cx, cy, radius, rotation, alpha) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rotation);
+    ctx.globalAlpha = alpha;
+    const g = ctx.createRadialGradient(-radius * 0.22, -radius * 0.3, 2, 0, 0, radius * 1.1);
+    g.addColorStop(0, 'rgba(125, 211, 252, 0.98)');
+    g.addColorStop(0.52, 'rgba(37, 124, 190, 0.95)');
+    g.addColorStop(1, 'rgba(5, 39, 86, 0.98)');
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.38)';
+    ctx.shadowBlur = 22;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const r = i % 2 === 0 ? radius : radius * 0.43;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (!i) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    for (let arm = 0; arm < 5; arm++) {
+      const a = -Math.PI / 2 + arm * Math.PI * 2 / 5;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.24)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -radius * 0.15);
+      ctx.quadraticCurveTo(-radius * 0.06, -radius * 0.55, 0, -radius * 0.86);
+      ctx.stroke();
+      for (let k = 0; k < 3; k++) {
+        ctx.beginPath();
+        ctx.arc(Math.sin(k * 5 + arm) * radius * 0.08, -radius * (0.35 + k * 0.14), 1.4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.48)';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
   }
+
   function drawWhale(w, t, viewAlpha) {
     if (viewAlpha <= 0.01) return;
-
-    // Reflect gently at the edge of each composition lane. This keeps both
-    // silhouettes visible while leaving the center open for the timer UI.
-    if (w.x < w.laneMin) {
-      w.x = w.laneMin;
-      w.dir = 1;
-    } else if (w.x > w.laneMax) {
-      w.x = w.laneMax;
-      w.dir = -1;
-    }
 
     const baseScale = Math.min(width, height * 1.25) / 5.2;
     const mobileScale = width < 640 ? 0.98 : 1;
@@ -751,44 +732,13 @@
     const H = L * 0.285;
 
     const cx = w.x * width;
-    const cy = w.y * height + Math.sin(t * w.bobFreq + w.phase) * w.bobAmp;
+    const whaleY = width < 640 ? 0.96 : w.y;
+    const cy = whaleY * height + Math.sin(t * w.bobFreq + w.phase) * w.bobAmp;
 
     const tailSwing = Math.sin(t * w.tailFreq + w.phase);
     const tailSwingLag = Math.sin(t * w.tailFreq + w.phase - 0.85);
     const flipAngle = Math.sin(t * w.tailFreq * 0.52 + w.phase + 0.5) * 0.14;
     const bodyTilt = w.angleBias + Math.cos(t * w.bobFreq + w.phase) * 0.035;
-
-    if (viewAlpha > 0.25 && Math.random() < (w.name === 'big' ? 0.14 : 0.09)) {
-      const emitX = cx - w.dir * (L * 0.48);
-      const emitY = cy + (Math.random() - 0.5) * H * 0.7;
-      w.bubbles.push({
-        x: emitX,
-        y: emitY,
-        r: (1 + Math.random() * 2.2) * (w.name === 'big' ? 1 : 0.72),
-        vy: 14 + Math.random() * 18,
-        vx: (Math.random() - 0.5) * 8 - w.dir * 6,
-        life: 1,
-        decay: 0.22 + Math.random() * 0.18,
-      });
-    }
-
-    ctx.save();
-    for (let i = w.bubbles.length - 1; i >= 0; i--) {
-      const b = w.bubbles[i];
-      b.y -= b.vy * 0.016;
-      b.x += b.vx * 0.016;
-      b.life -= b.decay * 0.016;
-      if (b.life <= 0) {
-        w.bubbles.splice(i, 1);
-        continue;
-      }
-      ctx.strokeStyle = `rgba(186, 230, 253, ${b.life * 0.46 * viewAlpha})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -804,7 +754,7 @@
     ctx.save();
     ctx.translate(L * 0.12, H * 0.28);
     ctx.rotate(0.45 - flipAngle * 0.8);
-    ctx.fillStyle = 'rgba(7, 35, 78, 0.72)';
+    ctx.fillStyle = 'rgba(30, 42, 47, 0.84)';
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.bezierCurveTo(-L * 0.05, H * 0.48, -L * 0.20, H * 0.86, -L * 0.31, H * 0.92);
@@ -814,7 +764,7 @@
     ctx.restore();
 
     const aura = ctx.createRadialGradient(0, -H * 0.2, L * 0.08, 0, 0, L * 0.72);
-    aura.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+    aura.addColorStop(0, 'rgba(83, 120, 132, 0.035)');
     aura.addColorStop(1, 'rgba(2, 12, 32, 0)');
     ctx.fillStyle = aura;
     ctx.beginPath();
@@ -822,17 +772,10 @@
     ctx.fill();
 
     const bodyGrad = ctx.createLinearGradient(0, -H * 0.95, 0, H * 0.95);
-    if (w.name === 'big') {
-      bodyGrad.addColorStop(0, 'rgba(125, 211, 252, 0.86)');
-      bodyGrad.addColorStop(0.24, 'rgba(18, 78, 156, 0.94)');
-      bodyGrad.addColorStop(0.68, 'rgba(6, 32, 78, 0.96)');
-      bodyGrad.addColorStop(1, 'rgba(96, 165, 250, 0.68)');
-    } else {
-      bodyGrad.addColorStop(0, 'rgba(186, 230, 253, 0.92)');
-      bodyGrad.addColorStop(0.28, 'rgba(24, 96, 186, 0.92)');
-      bodyGrad.addColorStop(0.70, 'rgba(10, 46, 108, 0.94)');
-      bodyGrad.addColorStop(1, 'rgba(125, 211, 252, 0.72)');
-    }
+    bodyGrad.addColorStop(0, 'rgba(26, 35, 39, 0.98)');
+    bodyGrad.addColorStop(0.24, 'rgba(57, 69, 74, 0.98)');
+    bodyGrad.addColorStop(0.68, 'rgba(45, 56, 60, 0.98)');
+    bodyGrad.addColorStop(1, 'rgba(163, 168, 161, 0.90)');
 
     ctx.beginPath();
     ctx.moveTo(L * 0.50, H * 0.04);
@@ -852,29 +795,37 @@
     ctx.fillStyle = bodyGrad;
     ctx.fill();
 
-    // A broad, low-contrast shoulder sheen gives the body a glassy volume
-    // without turning it into a bright sticker over the timer controls.
+    ctx.save();
+    ctx.clip();
+    for (let mark = 0; mark < 42; mark++) {
+      const x = ((((mark * 37) % 43) / 42) - 0.5) * L * 0.92;
+      const y = ((((mark * 19) % 31) / 30) - 0.5) * H * 1.12;
+      const radius = L * (0.008 + (mark % 4) * 0.003);
+      ctx.fillStyle = mark % 3 === 0 ? 'rgba(195, 201, 196, 0.10)' : 'rgba(7, 13, 16, 0.08)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, radius * 2.4, radius, (mark % 5) * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
     const shoulderGlow = ctx.createRadialGradient(L * 0.18, -H * 0.22, 1, L * 0.18, -H * 0.22, L * 0.37);
-    shoulderGlow.addColorStop(0, w.name === 'big' ? 'rgba(165, 231, 255, 0.20)' : 'rgba(210, 244, 255, 0.22)');
-    shoulderGlow.addColorStop(0.48, 'rgba(63, 167, 224, 0.10)');
-    shoulderGlow.addColorStop(1, 'rgba(20, 80, 145, 0)');
+    shoulderGlow.addColorStop(0, 'rgba(189, 198, 195, 0.075)');
+    shoulderGlow.addColorStop(0.48, 'rgba(86, 107, 111, 0.04)');
+    shoulderGlow.addColorStop(1, 'rgba(20, 34, 39, 0)');
     ctx.fillStyle = shoulderGlow;
     ctx.beginPath();
     ctx.ellipse(L * 0.16, -H * 0.20, L * 0.31, H * 0.43, -0.10, 0, Math.PI * 2);
     ctx.fill();
 
-    // Fine caustic glints follow the arched back and subtly reveal the
-    // humpback's shoulder ridges as it rolls through the water.
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(137, 224, 255, 0.28)';
-    ctx.shadowBlur = w.name === 'big' ? 9 : 6;
+    ctx.shadowBlur = 0;
     ctx.beginPath();
     ctx.moveTo(L * 0.43, -H * 0.06);
     ctx.bezierCurveTo(L * 0.35, -H * 0.34, L * 0.18, -H * 0.50, L * 0.02, -H * 0.48 + yMid);
     ctx.bezierCurveTo(-L * 0.08, -H * 0.46 + yMid, -L * 0.16, -H * 0.39 + yMid, -L * 0.23, -H * 0.40 + yMid);
-    ctx.strokeStyle = w.name === 'big' ? 'rgba(205, 245, 255, 0.25)' : 'rgba(224, 249, 255, 0.34)';
-    ctx.lineWidth = w.name === 'big' ? 1.6 : 1.1;
+    ctx.strokeStyle = 'rgba(205, 213, 209, 0.15)';
+    ctx.lineWidth = 1.1;
     ctx.stroke();
     ctx.shadowBlur = 0;
 
@@ -883,27 +834,25 @@
       const ry = -H * (0.425 - ridge * 0.012);
       ctx.beginPath();
       ctx.ellipse(rx, ry, L * 0.017, H * 0.035, -0.22, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(205, 244, 255, ${w.name === 'big' ? 0.12 : 0.17})`;
+      ctx.fillStyle = 'rgba(199, 207, 204, 0.08)';
       ctx.fill();
     }
     ctx.restore();
 
-    // Rim-light along back
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(L * 0.49, 0);
     ctx.bezierCurveTo(L * 0.45, -H * 0.35, L * 0.30, -H * 0.57, L * 0.10, -H * 0.55);
     ctx.bezierCurveTo(-L * 0.06, -H * 0.53, -L * 0.18, -H * 0.45 + yMid, -L * 0.25, -H * 0.48 + yMid);
-    ctx.strokeStyle = w.name === 'big' ? 'rgba(186, 230, 253, 0.58)' : 'rgba(224, 242, 254, 0.74)';
-    ctx.lineWidth = w.name === 'big' ? 2.1 : 1.5;
+    ctx.strokeStyle = 'rgba(183, 192, 189, 0.22)';
+    ctx.lineWidth = 1.2;
     ctx.lineCap = 'round';
     ctx.stroke();
     ctx.restore();
 
-    // Ventral throat pleats
     ctx.save();
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.24)';
-    ctx.lineWidth = w.name === 'big' ? 1.1 : 0.8;
+    ctx.strokeStyle = 'rgba(177, 185, 180, 0.24)';
+    ctx.lineWidth = 0.9;
     for (let g = 0; g < 4; g++) {
       const gy = H * (0.20 + g * 0.068);
       ctx.beginPath();
@@ -913,8 +862,7 @@
     }
     ctx.restore();
 
-    // Eye glint
-    ctx.fillStyle = 'rgba(224, 242, 254, 0.82)';
+    ctx.fillStyle = 'rgba(10, 15, 17, 0.82)';
     ctx.beginPath();
     ctx.arc(L * 0.295, H * 0.06, Math.max(1.2, L * 0.0085), 0, Math.PI * 2);
     ctx.fill();
@@ -924,9 +872,9 @@
     ctx.translate(L * 0.14, H * 0.20);
     ctx.rotate(0.28 + flipAngle);
     const finGrad = ctx.createLinearGradient(0, 0, -L * 0.28, H * 0.92);
-    finGrad.addColorStop(0, 'rgba(30, 96, 175, 0.95)');
-    finGrad.addColorStop(0.55, 'rgba(14, 62, 126, 0.88)');
-    finGrad.addColorStop(1, 'rgba(125, 211, 252, 0.68)');
+    finGrad.addColorStop(0, 'rgba(55, 67, 71, 0.96)');
+    finGrad.addColorStop(0.55, 'rgba(31, 42, 46, 0.92)');
+    finGrad.addColorStop(1, 'rgba(143, 152, 149, 0.72)');
     ctx.fillStyle = finGrad;
     ctx.beginPath();
     ctx.moveTo(0, -H * 0.02);
@@ -940,11 +888,11 @@
       ctx.beginPath();
       ctx.moveTo(startX, H * (0.18 + rib * 0.055));
       ctx.quadraticCurveTo(endX * 0.52, H * (0.58 + rib * 0.035), endX, H * (0.84 + rib * 0.035));
-      ctx.strokeStyle = 'rgba(178, 226, 251, 0.16)';
+      ctx.strokeStyle = 'rgba(192, 201, 197, 0.09)';
       ctx.lineWidth = 0.8;
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
+    ctx.strokeStyle = 'rgba(192, 201, 197, 0.16)';
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.restore();
@@ -1011,7 +959,7 @@
     time += motionDt;
 
     const fadeSpeed = 8.0 * dt;
-    ['tasks', 'timer', 'speed'].forEach((k) => {
+    ['tasks', 'calendar', 'timer', 'speed'].forEach((k) => {
       const target = activeView === k ? 1 : 0;
       layerAlpha[k] += (target - layerAlpha[k]) * Math.min(1, fadeSpeed);
       if (Math.abs(target - layerAlpha[k]) < 0.01) layerAlpha[k] = target;
@@ -1019,42 +967,41 @@
 
     ctx.clearRect(0, 0, width, height);
 
-    const beamIntensity = layerAlpha.tasks * 1.05 + layerAlpha.timer * 1.0 + layerAlpha.speed * 0.22;
+    const beamIntensity = layerAlpha.tasks * 1.05 + layerAlpha.calendar * 0.65 + layerAlpha.timer * 1.0 + layerAlpha.speed * 0.22;
     drawSunbeams(time, beamIntensity);
 
-    // Tasks view: deep 3D reef ridges + 4 fixed 3D jellyfish
     if (layerAlpha.tasks > 0.01) {
       drawReefSilhouettes(layerAlpha.tasks);
       drawBottomFlora(layerAlpha.tasks, time);
-      // Draw far jellyfish first, hero foreground jellyfish last
       for (let i = jellies.length - 1; i >= 0; i--) {
         drawJellyfish3D(jellies[i], layerAlpha.tasks);
       }
     }
 
     if (layerAlpha.speed > 0.01) {
-      drawStarfish(width*.12,height*.78+Math.sin(time*.5)*8,Math.min(48,width*.045),time*.07,layerAlpha.speed*.72);
-      drawStarfish(width*.88,height*.80+Math.sin(time*.42+1.4)*10,Math.min(35,width*.034),-time*.06+.3,layerAlpha.speed*.62);
+      drawStarfish(width * 0.12, height * 0.78 + Math.sin(time * 0.5) * 8, Math.min(48, width * 0.045), time * 0.07, layerAlpha.speed * 0.72);
+      drawStarfish(width * 0.88, height * 0.80 + Math.sin(time * 0.42 + 1.4) * 10, Math.min(35, width * 0.034), -time * 0.06 + 0.3, layerAlpha.speed * 0.62);
     }
 
-    // Timer view: BIG whale + SMALL whale
     if (layerAlpha.timer > 0.01) {
       for (const w of whales) {
-        w.x += w.dir * w.speed * motionDt;
-        if (w.dir === 1 && w.x > 1.28) w.x = -0.28;
-        else if (w.dir === -1 && w.x < -0.28) w.x = 1.28;
+        w.driftPhase += motionDt * 0.10;
+        const laneCenter = (w.laneMin + w.laneMax) * 0.5;
+        const laneRadius = (w.laneMax - w.laneMin) * 0.5;
+        w.x = laneCenter + Math.sin(w.driftPhase) * laneRadius;
       }
-      drawWhale(whales[1], time, layerAlpha.timer);
-      drawWhale(whales[0], time, layerAlpha.timer);
+      for (const whale of whales) drawWhale(whale, time, layerAlpha.timer);
     }
 
-    const particleAlphaFactor = layerAlpha.tasks * 1.0 + layerAlpha.timer * 0.95 + layerAlpha.speed * 0.28;
+    const particleAlphaFactor = layerAlpha.tasks * 1.0 + layerAlpha.calendar * 0.72 + layerAlpha.timer * 0.95 + layerAlpha.speed * 0.28;
     ctx.save();
     ctx.globalAlpha = particleAlphaFactor;
     updateAndDrawParticles(motionDt, time, layerAlpha.speed > 0.7 ? 0.55 : 1);
     ctx.restore();
 
-    rafId = requestAnimationFrame(frame);
+    if (!document.hidden) {
+      rafId = requestAnimationFrame(frame);
+    }
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -1067,13 +1014,16 @@
     }
   });
 
-  if (!document.hidden) rafId = requestAnimationFrame(frame);
+  if (!document.hidden) {
+    rafId = requestAnimationFrame(frame);
+  }
 
   window.OceanFX = {
     setView(view, immediate = false) {
       activeView = view;
       if (immediate) {
         layerAlpha.tasks = view === 'tasks' ? 1 : 0;
+        layerAlpha.calendar = view === 'calendar' ? 1 : 0;
         layerAlpha.timer = view === 'timer' ? 1 : 0;
         layerAlpha.speed = view === 'speed' ? 1 : 0;
       }

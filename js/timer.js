@@ -1,9 +1,12 @@
 /**
- * timer.js — Deep-ocean Timer & Stopwatch with Start/Stop/Reset/Lap, radial SVG progress ring,
- * presets, live corner indicator chip, and optional Web Audio completion chime.
+ * timer.js — Deep-ocean Timer & Stopwatch with Start/Pause/Reset/Lap, dynamic radial
+ * SVG progress ring, presets, live corner indicator chip, and optional Web Audio chime.
  */
 (function () {
-  const RING_CIRCUMFERENCE = 2 * Math.PI * 122; // ~766.55
+  const PLAY_ICON =
+    '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6.5 4.5l10 5.5-10 5.5V4.5z" fill="currentColor" /></svg>';
+  const PAUSE_ICON =
+    '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="5.5" y="4.5" width="3.2" height="11" rx="1" fill="currentColor" /><rect x="11.3" y="4.5" width="3.2" height="11" rx="1" fill="currentColor" /></svg>';
 
   const els = {
     viewTitle: document.getElementById('timerViewTitle'),
@@ -53,6 +56,12 @@
 
   function pad2(n) {
     return String(Math.floor(n)).padStart(2, '0');
+  }
+
+  function getRingCircumference() {
+    const rAttr = els.ring ? parseFloat(els.ring.getAttribute('r')) : NaN;
+    const r = Number.isFinite(rAttr) && rAttr > 0 ? rAttr : 122;
+    return 2 * Math.PI * r;
   }
 
   function formatTimer(ms) {
@@ -105,8 +114,49 @@
   }
 
   function setRingFraction(frac) {
+    if (!els.ring) return;
+    const circ = getRingCircumference();
     const f = Math.min(1, Math.max(0, frac));
-    els.ring.style.strokeDashoffset = `${RING_CIRCUMFERENCE * (1 - f)}`;
+    els.ring.style.strokeDasharray = `${circ.toFixed(2)}`;
+    els.ring.style.strokeDashoffset = `${(circ * (1 - f)).toFixed(2)}`;
+  }
+
+  function syncActionButtons() {
+    const isTimer = mode === 'timer';
+    const isRunning = isTimer ? timerRunning : swRunning;
+    const isPaused = isTimer
+      ? (!timerRunning && timerRemainingMs > 0 && timerRemainingMs < timerTotalMs)
+      : (!swRunning && swElapsedMs > 0);
+
+    const primaryLabel = isRunning ? 'Pause' : isPaused ? 'Resume' : 'Start';
+
+    if (els.startBtn) {
+      const nextState = `${primaryLabel}:${isRunning ? '1' : '0'}`;
+      if (els.startBtn.dataset.btnState !== nextState) {
+        els.startBtn.dataset.btnState = nextState;
+        els.startBtn.innerHTML = `${isRunning ? PAUSE_ICON : PLAY_ICON}<span>${primaryLabel}</span>`;
+      }
+      els.startBtn.classList.toggle('is-running', isRunning);
+      els.startBtn.setAttribute('aria-label', primaryLabel);
+      els.startBtn.disabled = isTimer && !isRunning && timerTotalMs <= 0;
+    }
+
+    // Start/Pause toggles seamlessly on #chronoStartBtn so #chronoStopBtn stays hidden
+    if (els.stopBtn) {
+      els.stopBtn.hidden = true;
+      els.stopBtn.disabled = !isRunning;
+    }
+
+    if (els.lapBtn) {
+      els.lapBtn.hidden = isTimer;
+      els.lapBtn.disabled = !swRunning && swElapsedMs === 0;
+    }
+
+    if (els.resetBtn) {
+      els.resetBtn.disabled = isTimer
+        ? (!timerRunning && timerRemainingMs === timerTotalMs)
+        : (!swRunning && swElapsedMs === 0 && laps.length === 0);
+    }
   }
 
   function syncLiveIndicators() {
@@ -115,32 +165,32 @@
       const label = mode === 'timer'
         ? formatTimer(timerRemainingMs)
         : formatStopwatch(swElapsedMs).split('.')[0];
-      els.liveChip.hidden = document.body.dataset.view === 'timer';
-      els.liveChipText.textContent = label;
+      if (els.liveChip) els.liveChip.hidden = document.body.dataset.view === 'timer';
+      if (els.liveChipText) els.liveChipText.textContent = label;
       if (els.navBadge) els.navBadge.textContent = label;
     } else {
-      els.liveChip.hidden = true;
+      if (els.liveChip) els.liveChip.hidden = true;
       if (els.navBadge) els.navBadge.textContent = 'Ready';
     }
   }
 
   function renderDisplay() {
+    const text = mode === 'timer' ? formatTimer(timerRemainingMs) : formatStopwatch(swElapsedMs);
+
+    if (els.display) {
+      els.display.classList.toggle('is-stopwatch', mode === 'stopwatch');
+      els.display.classList.toggle('is-long-readout', text.length >= 7);
+      els.display.textContent = text;
+    }
+
     if (mode === 'timer') {
-      els.display.classList.remove('is-stopwatch');
-      els.display.textContent = formatTimer(timerRemainingMs);
       setRingFraction(timerTotalMs > 0 ? timerRemainingMs / timerTotalMs : 0);
-      els.startBtn.disabled = timerRunning || timerTotalMs <= 0;
-      els.stopBtn.disabled = !timerRunning;
     } else {
-      els.display.classList.add('is-stopwatch');
-      els.display.textContent = formatStopwatch(swElapsedMs);
-      // Smooth 60-second sweeping ring for stopwatch
       const secFrac = (swElapsedMs % 60_000) / 60_000;
       setRingFraction(swElapsedMs === 0 ? 1 : secFrac);
-      els.startBtn.disabled = swRunning;
-      els.stopBtn.disabled = !swRunning;
-      els.lapBtn.disabled = !swRunning && swElapsedMs === 0;
     }
+
+    syncActionButtons();
     syncLiveIndicators();
   }
 
@@ -156,11 +206,11 @@
     timerRunning = false;
     timerRemainingMs = 0;
     clearBgInterval();
-    els.status.textContent = 'COMPLETE';
-    els.sub.textContent = 'Focus session finished';
-    els.chronoCard.classList.add('is-complete');
+    if (els.status) els.status.textContent = 'Done';
+    if (els.sub) els.sub.textContent = 'Focus session finished';
+    if (els.chronoCard) els.chronoCard.classList.add('is-complete');
     playChime();
-    window.showToast && window.showToast('Timer complete!');
+    window.showToast && window.showToast('Timer complete');
     renderDisplay();
   }
 
@@ -210,21 +260,21 @@
   }
 
   function applyDurationFromInputs() {
-    const h = Math.min(23, Math.max(0, parseInt(els.durHours.value, 10) || 0));
-    const m = Math.min(59, Math.max(0, parseInt(els.durMinutes.value, 10) || 0));
-    const s = Math.min(59, Math.max(0, parseInt(els.durSeconds.value, 10) || 0));
-    els.durHours.value = h;
-    els.durMinutes.value = m;
-    els.durSeconds.value = s;
+    const h = Math.min(23, Math.max(0, parseInt(els.durHours && els.durHours.value, 10) || 0));
+    const m = Math.min(59, Math.max(0, parseInt(els.durMinutes && els.durMinutes.value, 10) || 0));
+    const s = Math.min(59, Math.max(0, parseInt(els.durSeconds && els.durSeconds.value, 10) || 0));
+    if (els.durHours) els.durHours.value = h;
+    if (els.durMinutes) els.durMinutes.value = m;
+    if (els.durSeconds) els.durSeconds.value = s;
 
     const totalSec = h * 3600 + m * 60 + s;
     timerTotalMs = totalSec * 1000;
     timerRemainingMs = timerTotalMs;
     timerRunning = false;
     clearBgInterval();
-    els.chronoCard.classList.remove('is-complete');
-    els.status.textContent = totalSec > 0 ? 'READY' : 'SET TIME';
-    els.sub.textContent = totalSec > 0 ? 'Press Start to dive in' : 'Enter at least 1 second';
+    if (els.chronoCard) els.chronoCard.classList.remove('is-complete');
+    if (els.status) els.status.textContent = totalSec > 0 ? '' : 'Set time';
+    if (els.sub) els.sub.textContent = totalSec > 0 ? '' : 'Enter at least 1 second';
 
     els.presetChips.forEach((chip) => {
       chip.classList.toggle('is-selected', Number(chip.dataset.preset) === totalSec);
@@ -235,7 +285,6 @@
 
   function setMode(nextMode) {
     if (mode === nextMode) return;
-    // Stop active loop cleanly when changing mode so display stays intuitive
     timerRunning = false;
     swRunning = false;
     clearBgInterval();
@@ -245,7 +294,7 @@
     }
 
     mode = nextMode;
-    els.chronoCard.classList.remove('is-complete');
+    if (els.chronoCard) els.chronoCard.classList.remove('is-complete');
     els.modeBtns.forEach((btn) => {
       const active = btn.dataset.timerMode === mode;
       btn.classList.toggle('is-active', active);
@@ -253,18 +302,17 @@
     });
 
     const isTimer = mode === 'timer';
-    els.viewTitle.textContent = isTimer ? 'Timer' : 'Stopwatch';
-    els.configPanel.hidden = !isTimer;
-    els.lapBtn.hidden = isTimer;
-    els.lapsPanel.hidden = isTimer || laps.length === 0;
-    els.status.textContent = 'READY';
-    els.sub.textContent = isTimer ? 'Set duration or pick a preset' : 'Track elapsed time & laps';
+    if (els.viewTitle) els.viewTitle.textContent = isTimer ? 'Timer' : 'Stopwatch';
+    if (els.configPanel) els.configPanel.hidden = !isTimer;
+    if (els.lapsPanel) els.lapsPanel.hidden = isTimer || laps.length === 0;
+    if (els.status) els.status.textContent = '';
+    if (els.sub) els.sub.textContent = '';
 
     renderDisplay();
   }
 
   function start() {
-    els.chronoCard.classList.remove('is-complete');
+    if (els.chronoCard) els.chronoCard.classList.remove('is-complete');
     if (mode === 'timer') {
       if (timerRemainingMs <= 0) {
         if (timerTotalMs <= 0) return;
@@ -272,13 +320,13 @@
       }
       timerRunning = true;
       timerEndPerf = performance.now() + timerRemainingMs;
-      els.status.textContent = 'RUNNING';
-      els.sub.textContent = 'Swimming steady through your focus block';
+      if (els.status) els.status.textContent = 'Running';
+      if (els.sub) els.sub.textContent = '';
     } else {
       swRunning = true;
       swStartPerf = performance.now() - swElapsedMs;
-      els.status.textContent = 'RUNNING';
-      els.sub.textContent = 'Tap Lap to split or Stop to pause';
+      if (els.status) els.status.textContent = 'Running';
+      if (els.sub) els.sub.textContent = '';
     }
     ensureLoop();
     renderDisplay();
@@ -289,33 +337,40 @@
       timerRemainingMs = Math.max(0, timerEndPerf - performance.now());
       timerRunning = false;
       clearBgInterval();
-      els.status.textContent = 'PAUSED';
-      els.sub.textContent = 'Paused — press Start to resume';
+      if (els.status) els.status.textContent = 'Paused';
+      if (els.sub) els.sub.textContent = '';
     } else if (mode === 'stopwatch' && swRunning) {
       swElapsedMs = performance.now() - swStartPerf;
       swRunning = false;
-      els.status.textContent = 'STOPPED';
-      els.sub.textContent = 'Paused — press Start to continue';
+      if (els.status) els.status.textContent = 'Paused';
+      if (els.sub) els.sub.textContent = '';
     }
     renderDisplay();
   }
 
+  function toggleStartPause() {
+    const isRunning = mode === 'timer' ? timerRunning : swRunning;
+    if (isRunning) {
+      stop();
+    } else {
+      start();
+    }
+  }
+
   function reset() {
-    els.chronoCard.classList.remove('is-complete');
+    if (els.chronoCard) els.chronoCard.classList.remove('is-complete');
     if (mode === 'timer') {
       timerRunning = false;
       clearBgInterval();
       timerRemainingMs = timerTotalMs;
-      els.status.textContent = 'READY';
-      els.sub.textContent = 'Set duration or pick a preset';
     } else {
       swRunning = false;
       swElapsedMs = 0;
       laps = [];
       renderLaps();
-      els.status.textContent = 'READY';
-      els.sub.textContent = 'Track elapsed time & laps';
     }
+    if (els.status) els.status.textContent = '';
+    if (els.sub) els.sub.textContent = '';
     renderDisplay();
   }
 
@@ -329,21 +384,24 @@
     };
     laps.unshift(lapObj);
     renderLaps();
+    syncActionButtons();
   }
 
   function renderLaps() {
-    els.lapsPanel.hidden = mode !== 'stopwatch' || laps.length === 0;
-    els.lapsCount.textContent = `${laps.length} lap${laps.length === 1 ? '' : 's'}`;
-    els.lapsList.innerHTML = laps
-      .map(
-        (l) => `
+    if (els.lapsPanel) els.lapsPanel.hidden = mode !== 'stopwatch' || laps.length === 0;
+    if (els.lapsCount) els.lapsCount.textContent = `${laps.length} lap${laps.length === 1 ? '' : 's'}`;
+    if (els.lapsList) {
+      els.lapsList.innerHTML = laps
+        .map(
+          (l) => `
       <li class="lap-row">
-        <span class="lap-index">LAP ${pad2(l.num)}</span>
+        <span class="lap-index">Lap ${pad2(l.num)}</span>
         <span class="lap-delta">+${formatStopwatch(l.delta)}</span>
         <span class="lap-total">${formatStopwatch(l.total)}</span>
       </li>`
-      )
-      .join('');
+        )
+        .join('');
+    }
   }
 
   // Event wiring
@@ -352,35 +410,43 @@
   });
 
   [els.durHours, els.durMinutes, els.durSeconds].forEach((input) => {
-    input.addEventListener('change', applyDurationFromInputs);
+    if (input) input.addEventListener('change', applyDurationFromInputs);
   });
 
   els.presetChips.forEach((chip) => {
     chip.addEventListener('click', () => {
       const sec = Number(chip.dataset.preset);
-      els.durHours.value = Math.floor(sec / 3600);
-      els.durMinutes.value = Math.floor((sec % 3600) / 60);
-      els.durSeconds.value = sec % 60;
+      if (els.durHours) els.durHours.value = Math.floor(sec / 3600);
+      if (els.durMinutes) els.durMinutes.value = Math.floor((sec % 3600) / 60);
+      if (els.durSeconds) els.durSeconds.value = sec % 60;
       applyDurationFromInputs();
     });
   });
 
-  els.startBtn.addEventListener('click', start);
-  els.stopBtn.addEventListener('click', stop);
-  els.resetBtn.addEventListener('click', reset);
-  els.lapBtn.addEventListener('click', recordLap);
+  if (els.startBtn) els.startBtn.addEventListener('click', toggleStartPause);
+  if (els.stopBtn) els.stopBtn.addEventListener('click', stop);
+  if (els.resetBtn) els.resetBtn.addEventListener('click', reset);
+  if (els.lapBtn) els.lapBtn.addEventListener('click', recordLap);
 
-  els.soundBtn.addEventListener('click', () => {
-    soundEnabled = !soundEnabled;
-    els.soundBtn.setAttribute('aria-pressed', String(soundEnabled));
-    els.soundOnIcon.hidden = !soundEnabled;
-    els.soundOffIcon.hidden = soundEnabled;
-    window.showToast && window.showToast(soundEnabled ? 'Chime enabled' : 'Chime muted');
-  });
+  if (els.soundBtn) {
+    els.soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      els.soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+      if (els.soundOnIcon) els.soundOnIcon.hidden = !soundEnabled;
+      if (els.soundOffIcon) els.soundOffIcon.hidden = soundEnabled;
+      window.showToast && window.showToast(soundEnabled ? 'Chime enabled' : 'Chime muted');
+    });
+  }
 
-  els.liveChip.addEventListener('click', () => {
-    window.AppRouter && window.AppRouter.switchView('timer');
-  });
+  if (els.liveChip) {
+    els.liveChip.addEventListener('click', () => {
+      window.AppRouter && window.AppRouter.switchView('timer');
+    });
+  }
+
+  // Clear any static initial placeholder labels
+  if (els.status) els.status.textContent = '';
+  if (els.sub) els.sub.textContent = '';
 
   window.TimerModule = {
     syncVisibility() {

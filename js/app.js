@@ -1,9 +1,20 @@
 /**
- * app.js — View routing (hash-synced), keyboard shortcuts & toasts.
+ * app.js — View routing (hash-synced), macOS Tauri window-chrome detection,
+ * keyboard shortcuts, and toast notifications.
  */
 (function () {
+  // Detect macOS desktop Tauri so CSS can add top-bar left clearance for traffic lights
+  const isMac =
+    /mac/i.test(navigator.platform || '') ||
+    /macintosh|mac os x/i.test(navigator.userAgent || '');
+  const isTauri = Boolean(window.__TAURI__ || window.__TAURI_INTERNALS__);
+  if (isMac && isTauri) {
+    document.documentElement.classList.add('is-macos-tauri');
+  }
+
   const VIEW_LABELS = {
     tasks: 'To-Do List',
+    calendar: 'Calendar',
     timer: 'Timer & Stopwatch',
     speed: 'Network Speed',
   };
@@ -14,6 +25,7 @@
     navBtns: document.querySelectorAll('[data-nav]'),
     views: {
       tasks: document.getElementById('view-tasks'),
+      calendar: document.getElementById('view-calendar'),
       timer: document.getElementById('view-timer'),
       speed: document.getElementById('view-speed'),
     },
@@ -25,11 +37,13 @@
 
   function switchView(view, updateHash = true) {
     if (!VIEW_LABELS[view]) view = 'tasks';
+    if (window.AbyssalTimePicker) window.AbyssalTimePicker.close();
     currentView = view;
     els.body.dataset.view = view;
-    els.activeLabel.textContent = VIEW_LABELS[view];
+    if (els.activeLabel) els.activeLabel.textContent = VIEW_LABELS[view];
 
     Object.entries(els.views).forEach(([key, section]) => {
+      if (!section) return;
       const active = key === view;
       section.hidden = !active;
       section.classList.toggle('is-active', active);
@@ -44,6 +58,9 @@
     }
 
     if (window.OceanFX) window.OceanFX.setView(view, !updateHash);
+    if (view === 'calendar' && window.AbyssalCalendar) {
+      window.AbyssalCalendar.onViewEnter();
+    }
     if (window.TimerModule) window.TimerModule.syncVisibility();
     if (view === 'speed' && window.SpeedChecker) {
       window.SpeedChecker.onViewEnter();
@@ -55,6 +72,7 @@
   }
 
   function showToast(message) {
+    if (!els.toastContainer) return;
     const el = document.createElement('div');
     el.className = 'toast';
     el.textContent = message;
@@ -73,10 +91,12 @@
     if (btn && document.contains(btn)) switchView(btn.dataset.nav);
   });
 
-  els.brandLink.addEventListener('click', (e) => {
-    e.preventDefault();
-    switchView('tasks');
-  });
+  if (els.brandLink) {
+    els.brandLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      switchView('tasks');
+    });
+  }
 
   window.addEventListener('hashchange', () => {
     const h = window.location.hash.replace('#', '');
@@ -95,6 +115,7 @@
     if (e.key === '1') switchView('tasks');
     else if (e.key === '2') switchView('timer');
     else if (e.key === '3') switchView('speed');
+    else if (e.key === '4' || e.key === 'c' || e.key === 'C') switchView('calendar');
   });
 
   window.showToast = showToast;

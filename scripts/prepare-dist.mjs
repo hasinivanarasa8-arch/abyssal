@@ -13,6 +13,7 @@ fs.mkdirSync(dist, { recursive: true });
 const files = [
   'index.html',
   'abyssal-icon.ico',
+  'css/abyssal.css',
   'vendor/three.min.js',
   'vendor/THREE-LICENSE.txt',
   'js/jellyfish-3d.js',
@@ -22,6 +23,13 @@ const files = [
   'js/coral-reef-texture.js',
   'js/abyssal-scene.js',
   'js/updater.js',
+  'js/ocean.js',
+  'js/timepicker.js',
+  'js/tasks.js',
+  'js/timer.js',
+  'js/speed.js',
+  'js/calendar.js',
+  'js/app.js',
 ];
 
 let totalBytes = 0;

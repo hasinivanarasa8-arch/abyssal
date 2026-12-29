@@ -1,5 +1,6 @@
 /**
- * tasks.js — To-Do List with priorities, deadlines, notes, search, filter, sort & localStorage persistence.
+ * tasks.js — To-Do List with auto-priority, deadlines, notes, search, filter,
+ * sort, edit modal, and localStorage persistence.
  */
 (function () {
   const STORAGE_KEY = 'abyssal_tasks_v1';
@@ -36,8 +37,10 @@
     editId: document.getElementById('editTaskId'),
     editTitle: document.getElementById('editTaskTitle'),
     editPriority: document.getElementById('editTaskPriority'),
+    editPrioHint: document.getElementById('editPrioHint'),
     editDate: document.getElementById('editTaskDate'),
     editTime: document.getElementById('editTaskTime'),
+    editDuration: document.getElementById('editTaskDuration'),
     editNote: document.getElementById('editTaskNote'),
   };
 
@@ -45,12 +48,28 @@
   let currentFilter = 'all';
   let searchQuery = '';
   let sortMode = 'priority';
+  const listeners = new Set();
+
+  function notifyChange(meta) {
+    listeners.forEach((fn) => {
+      try {
+        fn(tasks, meta);
+      } catch (_) {
+        // ignore listener errors
+      }
+    });
+  }
 
   function formatDateISO(date) {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
     const d = String(date.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
+  }
+
+  function cryptoId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return `t_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
   }
 
   function loadTasks() {
@@ -95,7 +114,7 @@
         {
           id: cryptoId(),
           title: 'Check evening internet speed stability',
-          note: 'Open Network Speed from the corner menu',
+          note: 'Open Speed from the top bar',
           priority: 'low',
           dueDate: formatDateISO(nextWeek),
           dueTime: '',
@@ -116,15 +135,6 @@
     }
   }
 
-  function cryptoId() {
-    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    return `t_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-  }
-
-  function pad2(n) {
-    return String(n).padStart(2, '0');
-  }
-
   function getDeadlineInfo(task) {
     if (!task.dueDate) return { ts: Infinity, state: 'none', label: '' };
     const timePart = task.dueTime || '23:59';
@@ -135,12 +145,14 @@
     tomorrow.setDate(now.getDate() + 1);
     const tomorrowStr = formatDateISO(tomorrow);
 
-    const timeLabel = task.dueTime ? ` · ${task.dueTime}` : '';
+    const dateStr = due.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const timeSuffix = task.dueTime ? ` ${task.dueTime}` : '';
+
     if (task.completed) {
       return {
         ts: due.getTime(),
         state: 'done',
-        label: due.toLocaleDateString([], { month: 'short', day: 'numeric' }) + timeLabel,
+        label: `${dateStr}${timeSuffix}`,
       };
     }
 
@@ -148,7 +160,7 @@
       return {
         ts: due.getTime(),
         state: 'overdue',
-        label: `Overdue · ${due.toLocaleDateString([], { month: 'short', day: 'numeric' })}${timeLabel}`,
+        label: `Overdue ${dateStr}${timeSuffix}`,
       };
     }
 
@@ -156,7 +168,7 @@
       return {
         ts: due.getTime(),
         state: 'today',
-        label: `Today${timeLabel}`,
+        label: `Today${timeSuffix}`,
       };
     }
 
@@ -164,51 +176,88 @@
       return {
         ts: due.getTime(),
         state: 'upcoming',
-        label: `Tomorrow${timeLabel}`,
+        label: `Tomorrow${timeSuffix}`,
       };
     }
 
     return {
       ts: due.getTime(),
       state: 'upcoming',
-      label: due.toLocaleDateString([], { month: 'short', day: 'numeric' }) + timeLabel,
+      label: `${dateStr}${timeSuffix}`,
     };
   }
 
   function escapeHtml(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  const PRIO_RANK = { 'very-high': 0, high: 1, medium: 2, low: 3, none: 4 };
+  const PRIO_LABELS = { 'very-high': 'Very high', high: 'High', medium: 'Medium', low: 'Low' };
+
+  function computeCalendarPriority(dueDate) {
+    if (!dueDate) return null;
+    const parts = String(dueDate).split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+    const now = new Date();
+    const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const dueUTC = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    const diffDays = Math.round((dueUTC - todayUTC) / 86_400_000);
+    if (diffDays <= 0) return 'very-high';
+    if (diffDays === 1) return 'high';
+    if (diffDays === 2) return 'medium';
+    return 'low';
+  }
+
+  function getEffectivePriority(task) {
+    return computeCalendarPriority(task && task.dueDate) || (task && task.priority) || 'none';
   }
 
   function updateStats() {
     const active = tasks.filter((t) => !t.completed);
     const done = tasks.filter((t) => t.completed);
-    const highActive = active.filter((t) => t.priority === 'high');
+    const highActive = active.filter((t) => {
+      const p = getEffectivePriority(t);
+      return p === 'very-high' || p === 'high';
+    });
     const overdue = active.filter((t) => getDeadlineInfo(t).state === 'overdue');
     const today = active.filter((t) => getDeadlineInfo(t).state === 'today');
 
-    els.statActive.textContent = pad2(active.length);
-    els.statHigh.textContent = pad2(highActive.length);
-    els.statDone.textContent = pad2(done.length);
+    if (els.statActive) els.statActive.textContent = String(active.length);
+    if (els.statHigh) els.statHigh.textContent = String(highActive.length);
+    if (els.statDone) els.statDone.textContent = String(done.length);
 
-    els.statOverdueMeta.textContent = overdue.length ? `${overdue.length} overdue` : 'All on track';
-    els.statDueTodayMeta.textContent = `${today.length} due today`;
+    if (els.statOverdueMeta) {
+      els.statOverdueMeta.textContent = overdue.length ? `${overdue.length} overdue` : 'All on track';
+    }
+    if (els.statDueTodayMeta) {
+      els.statDueTodayMeta.textContent = `${today.length} due today`;
+    }
+
+    if (els.clearCompletedBtn) {
+      const doneCount = done.length;
+      els.clearCompletedBtn.hidden = doneCount === 0;
+      els.clearCompletedBtn.classList.toggle('is-hidden', doneCount === 0);
+      els.clearCompletedBtn.textContent = doneCount > 0 ? `Clear done (${doneCount})` : 'Clear done';
+    }
 
     if (els.navBadge) {
       els.navBadge.textContent = `${active.length} open`;
     }
   }
 
-  const PRIO_RANK = { high: 0, medium: 1, low: 2, none: 3 };
-
   function getFilteredTasks() {
     const q = searchQuery.trim().toLowerCase();
     const list = tasks.filter((t) => {
       const dl = getDeadlineInfo(t);
+      const effPrio = getEffectivePriority(t);
       if (currentFilter === 'active' && t.completed) return false;
       if (currentFilter === 'completed' && !t.completed) return false;
-      if (currentFilter === 'high' && (t.priority !== 'high' || t.completed)) return false;
+      if (currentFilter === 'high' && ((effPrio !== 'very-high' && effPrio !== 'high') || t.completed)) return false;
       if (currentFilter === 'today' && (dl.state !== 'today' || t.completed)) return false;
       if (currentFilter === 'overdue' && (dl.state !== 'overdue' || t.completed)) return false;
       if (q) {
@@ -221,16 +270,16 @@
     list.sort((a, b) => {
       if (a.completed !== b.completed) return a.completed ? 1 : -1;
       if (sortMode === 'priority') {
-        const p = (PRIO_RANK[a.priority] ?? 3) - (PRIO_RANK[b.priority] ?? 3);
+        const p = (PRIO_RANK[getEffectivePriority(a)] ?? 4) - (PRIO_RANK[getEffectivePriority(b)] ?? 4);
         if (p !== 0) return p;
         return getDeadlineInfo(a).ts - getDeadlineInfo(b).ts;
       }
       if (sortMode === 'deadline') {
         const d = getDeadlineInfo(a).ts - getDeadlineInfo(b).ts;
         if (d !== 0) return d;
-        return (PRIO_RANK[a.priority] ?? 3) - (PRIO_RANK[b.priority] ?? 3);
+        return (PRIO_RANK[getEffectivePriority(a)] ?? 4) - (PRIO_RANK[getEffectivePriority(b)] ?? 4);
       }
-      if (sortMode === 'title') {
+      if (sortMode === 'title' || sortMode === 'alpha') {
         return a.title.localeCompare(b.title);
       }
       return b.createdAt - a.createdAt;
@@ -239,80 +288,88 @@
     return list;
   }
 
-  function render() {
+  function render(options) {
+    const isPeriodic = Boolean(options && options.periodic);
+    const changeMeta = isPeriodic ? { periodic: true } : undefined;
     updateStats();
     const visible = getFilteredTasks();
+    if (!els.taskList) {
+      notifyChange(changeMeta);
+      return;
+    }
     els.taskList.innerHTML = '';
 
     if (!visible.length) {
-      els.emptyState.hidden = false;
-      if (searchQuery.trim()) {
-        els.emptyTitle.textContent = 'No matching tasks';
-        els.emptyDesc.textContent = 'Try adjusting your search or filter selection.';
-      } else if (currentFilter === 'overdue') {
-        els.emptyTitle.textContent = 'Zero overdue tasks';
-        els.emptyDesc.textContent = 'Smooth sailing — you are ahead of schedule.';
-      } else if (currentFilter === 'completed') {
-        els.emptyTitle.textContent = 'No completed tasks yet';
-        els.emptyDesc.textContent = 'Check off a task to see it archived here.';
-      } else {
-        els.emptyTitle.textContent = 'Calm waters ahead';
-        els.emptyDesc.textContent = 'Add your first task above.';
+      if (els.emptyState) els.emptyState.hidden = false;
+      if (els.emptyTitle && els.emptyDesc) {
+        if (searchQuery.trim()) {
+          els.emptyTitle.textContent = 'No matching tasks';
+          els.emptyDesc.textContent = 'Try adjusting your search or filter selection.';
+        } else if (currentFilter === 'overdue') {
+          els.emptyTitle.textContent = 'No overdue tasks';
+          els.emptyDesc.textContent = 'Smooth sailing — you are on track.';
+        } else if (currentFilter === 'completed') {
+          els.emptyTitle.textContent = 'No completed tasks yet';
+          els.emptyDesc.textContent = 'Check off a task to see it archived here.';
+        } else {
+          els.emptyTitle.textContent = 'Calm waters ahead';
+          els.emptyDesc.textContent = 'Add your first task above.';
+        }
       }
+      notifyChange(changeMeta);
       return;
     }
 
-    els.emptyState.hidden = true;
+    if (els.emptyState) els.emptyState.hidden = true;
     const frag = document.createDocumentFragment();
 
     for (const task of visible) {
       const dl = getDeadlineInfo(task);
+      const effPrio = getEffectivePriority(task);
       const item = document.createElement('article');
-      item.className = `task-item tilt-card${task.completed ? ' is-completed' : ''}`;
+      item.className = `task-item${task.completed ? ' is-completed' : ''}`;
       item.dataset.id = task.id;
-      item.dataset.priority = task.priority;
-      item.dataset.tiltStrength = '4';
+      item.dataset.priority = effPrio;
 
-      const prioBadge =
-        task.priority === 'high' || task.priority === 'low'
-          ? `<span class="badge badge--${task.priority}">${task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}</span>`
-          : '';
-      const deadlineBadge =
-        dl.state !== 'none'
-          ? `<span class="badge badge--deadline${dl.state === 'overdue' ? ' badge--overdue' : dl.state === 'today' ? ' badge--today' : ''}">
-              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <rect x="2" y="3" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.3" />
-                <path d="M5 1.8v2.4M11 1.8v2.4M2 6.5h12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
-              </svg>
-              ${escapeHtml(dl.label)}
-            </span>`
-          : '';
-      const badgesHtml = prioBadge || deadlineBadge
-        ? `<div class="task-badges">${prioBadge}${deadlineBadge}</div>`
+      const prioLabel = PRIO_LABELS[effPrio] || '';
+      const prioHtml = prioLabel
+        ? `<span class="task-prio" data-priority="${effPrio}"><span class="prio-dot" aria-hidden="true"></span>${prioLabel}</span>`
+        : '';
+
+      const dueClass = dl.state === 'overdue'
+        ? 'is-overdue'
+        : dl.state === 'today'
+          ? 'is-today'
+          : dl.state === 'done'
+            ? 'is-done'
+            : '';
+      const dueHtml = dl.state !== 'none'
+        ? `<span class="task-due${dueClass ? ` ${dueClass}` : ''}">${escapeHtml(dl.label)}</span>`
+        : '';
+
+      const metaHtml = prioHtml || dueHtml
+        ? `<div class="task-meta">${prioHtml}${dueHtml}</div>`
         : '';
 
       item.innerHTML = `
-        <span class="card-glare" aria-hidden="true"></span>
         <button type="button" class="task-check" data-action="toggle" aria-label="${task.completed ? 'Mark task incomplete' : 'Mark task complete'}">
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
-        <div class="task-content">
-          <div class="task-title-row">
-            <span class="task-title">${escapeHtml(task.title)}</span>
-          </div>
+        <div class="task-body">
+          <div class="task-title">${escapeHtml(task.title)}</div>
           ${task.note ? `<p class="task-note">${escapeHtml(task.note)}</p>` : ''}
-          ${badgesHtml}
         </div>
+        ${metaHtml}
         <div class="task-actions">
           <button type="button" class="task-action-btn" data-action="edit" aria-label="Edit task" title="Edit">
-            <svg viewBox="0 0 18 18" fill="none">
+            <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M12.4 3.1l2.5 2.5-8.6 8.6-3.1.6.6-3.1 8.6-8.6z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
             </svg>
           </button>
           <button type="button" class="task-action-btn" data-action="delete" aria-label="Delete task" title="Delete">
-            <svg viewBox="0 0 18 18" fill="none">
+            <svg viewBox="0 0 18 18" fill="none" aria-hidden="true">
               <path d="M4 5.2h10M7.2 3.2h3.6M5.4 5.2l.6 9.2a1.2 1.2 0 0 0 1.2 1.1h3.6a1.2 1.2 0 0 0 1.2-1.1l.6-9.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
@@ -323,19 +380,20 @@
     }
 
     els.taskList.appendChild(frag);
-    if (window.TiltFX) window.TiltFX.scan(els.taskList);
+    notifyChange(changeMeta);
   }
 
-  // Priority pills
+  // Priority pills (optional legacy controls if present)
   els.priorityPills.forEach((pill) => {
     pill.addEventListener('click', () => {
       els.priorityPills.forEach((p) => p.classList.remove('is-selected'));
       pill.classList.add('is-selected');
-      els.priorityInput.value = pill.dataset.priority;
+      if (els.priorityInput) els.priorityInput.value = pill.dataset.priority;
     });
   });
 
   function addTask() {
+    if (!els.titleInput) return;
     const title = els.titleInput.value.trim();
     if (!title) {
       els.titleInput.focus();
@@ -358,7 +416,7 @@
     currentFilter = 'all';
     els.filterTabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.filter === 'all'));
     searchQuery = '';
-    els.searchInput.value = '';
+    if (els.searchInput) els.searchInput.value = '';
     saveTasks();
     render();
 
@@ -369,45 +427,53 @@
   }
 
   const addButton = document.getElementById('taskSubmitBtn');
-  addButton?.addEventListener('click', (e) => {
-    e.preventDefault();
-    addTask();
-  });
-  els.titleInput.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || e.isComposing) return;
-    e.preventDefault();
-    addTask();
-  });
-  els.form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    addTask();
-  });
+  if (addButton) {
+    addButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      addTask();
+    });
+  }
+  if (els.titleInput) {
+    els.titleInput.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      addTask();
+    });
+  }
+  if (els.form) {
+    els.form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      addTask();
+    });
+  }
 
   // List actions
-  els.taskList.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-action]');
-    if (!btn) return;
-    const card = btn.closest('.task-item');
-    if (!card) return;
-    const id = card.dataset.id;
-    const task = tasks.find((t) => t.id === id);
-    if (!task) return;
+  if (els.taskList) {
+    els.taskList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const card = btn.closest('.task-item');
+      if (!card) return;
+      const id = card.dataset.id;
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
 
-    const action = btn.dataset.action;
-    if (action === 'toggle') {
-      task.completed = !task.completed;
-      saveTasks();
-      render();
-      window.showToast && window.showToast(task.completed ? 'Task completed' : 'Task reopened');
-    } else if (action === 'delete') {
-      tasks = tasks.filter((t) => t.id !== id);
-      saveTasks();
-      render();
-      window.showToast && window.showToast('Task removed');
-    } else if (action === 'edit') {
-      openEditModal(task);
-    }
-  });
+      const action = btn.dataset.action;
+      if (action === 'toggle') {
+        task.completed = !task.completed;
+        saveTasks();
+        render();
+        window.showToast && window.showToast(task.completed ? 'Task completed' : 'Task reopened');
+      } else if (action === 'delete') {
+        tasks = tasks.filter((t) => t.id !== id);
+        saveTasks();
+        render();
+        window.showToast && window.showToast('Task removed');
+      } else if (action === 'edit') {
+        openEditModal(task);
+      }
+    });
+  }
 
   // Filters, search, sort, clear completed
   els.filterTabs.forEach((tab) => {
@@ -419,76 +485,197 @@
     });
   });
 
-  els.searchInput.addEventListener('input', () => {
-    searchQuery = els.searchInput.value;
-    render();
-  });
-
-  els.sortSelect.addEventListener('change', () => {
-    sortMode = els.sortSelect.value;
-    render();
-  });
-
-  els.clearCompletedBtn.addEventListener('click', () => {
-    const before = tasks.length;
-    tasks = tasks.filter((t) => !t.completed);
-    const removed = before - tasks.length;
-    if (removed > 0) {
-      saveTasks();
+  if (els.searchInput) {
+    els.searchInput.addEventListener('input', () => {
+      searchQuery = els.searchInput.value;
       render();
-      window.showToast && window.showToast(`Cleared ${removed} completed task${removed > 1 ? 's' : ''}`);
-    } else {
-      window.showToast && window.showToast('No completed tasks to clear');
-    }
-  });
+    });
+  }
+
+  if (els.sortSelect) {
+    els.sortSelect.addEventListener('change', () => {
+      sortMode = els.sortSelect.value;
+      render();
+    });
+  }
+
+  if (els.clearCompletedBtn) {
+    els.clearCompletedBtn.addEventListener('click', () => {
+      const before = tasks.length;
+      tasks = tasks.filter((t) => !t.completed);
+      const removed = before - tasks.length;
+      if (removed > 0) {
+        saveTasks();
+        render();
+        window.showToast && window.showToast(`Cleared ${removed} completed task${removed > 1 ? 's' : ''}`);
+      } else {
+        window.showToast && window.showToast('No completed tasks to clear');
+      }
+    });
+  }
 
   // Edit modal
+  function syncEditPriorityFromDate() {
+    if (!els.editDate || !els.editPriority) return;
+    const autoPrio = computeCalendarPriority(els.editDate.value);
+    if (autoPrio) {
+      els.editPriority.value = autoPrio;
+      els.editPriority.disabled = true;
+      if (els.editPrioHint) els.editPrioHint.hidden = false;
+    } else {
+      els.editPriority.disabled = false;
+      if (els.editPrioHint) els.editPrioHint.hidden = true;
+    }
+  }
+
   function openEditModal(task) {
+    if (!els.editModal || !els.editBackdrop) return;
     els.editId.value = task.id;
     els.editTitle.value = task.title;
-    els.editPriority.value = task.priority;
     els.editDate.value = task.dueDate || '';
+    els.editPriority.value = getEffectivePriority(task) !== 'none' ? getEffectivePriority(task) : 'medium';
     els.editTime.value = task.dueTime || '';
+    if (window.AbyssalTimePicker) window.AbyssalTimePicker.sync('editTaskTime');
+    if (els.editDuration) els.editDuration.value = String(task.durationMins || 60);
     els.editNote.value = task.note || '';
+    syncEditPriorityFromDate();
     els.editBackdrop.hidden = false;
     els.editModal.hidden = false;
     els.editTitle.focus();
   }
 
-  function closeEditModal() {
-    els.editBackdrop.hidden = true;
-    els.editModal.hidden = true;
+  if (els.editDate) {
+    els.editDate.addEventListener('input', syncEditPriorityFromDate);
+    els.editDate.addEventListener('change', syncEditPriorityFromDate);
   }
 
-  els.editCloseBtn.addEventListener('click', closeEditModal);
-  els.editCancelBtn.addEventListener('click', closeEditModal);
-  els.editBackdrop.addEventListener('click', closeEditModal);
+  function closeEditModal() {
+    if (window.AbyssalTimePicker) window.AbyssalTimePicker.close();
+    if (els.editBackdrop) els.editBackdrop.hidden = true;
+    if (els.editModal) els.editModal.hidden = true;
+  }
 
-  els.editForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const id = els.editId.value;
-    const task = tasks.find((t) => t.id === id);
-    if (!task) return;
-    task.title = els.editTitle.value.trim() || task.title;
-    task.priority = els.editPriority.value;
-    task.dueDate = els.editDate.value;
-    task.dueTime = els.editTime.value;
-    task.note = els.editNote.value.trim();
-    saveTasks();
-    render();
-    closeEditModal();
-    window.showToast && window.showToast('Task updated');
-  });
+  if (els.editCloseBtn) els.editCloseBtn.addEventListener('click', closeEditModal);
+  if (els.editCancelBtn) els.editCancelBtn.addEventListener('click', closeEditModal);
+  if (els.editBackdrop) els.editBackdrop.addEventListener('click', closeEditModal);
+
+  if (els.editForm) {
+    els.editForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = els.editId.value;
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      task.title = els.editTitle.value.trim() || task.title;
+      task.dueDate = els.editDate.value;
+      task.priority = computeCalendarPriority(task.dueDate) || els.editPriority.value;
+      task.dueTime = els.editTime.value;
+      if (els.editDuration) task.durationMins = Number(els.editDuration.value) || 60;
+      task.note = els.editNote.value.trim();
+      saveTasks();
+      render();
+      closeEditModal();
+      window.showToast && window.showToast('Task updated');
+    });
+  }
 
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !els.editModal.hidden) {
+    if (
+      e.key === 'Escape' &&
+      els.editModal &&
+      !els.editModal.hidden &&
+      !(window.AbyssalTimePicker && window.AbyssalTimePicker.isOpen())
+    ) {
       closeEditModal();
     }
   });
+
+  // Public bridge for Calendar view & Day Current ribbon
+  window.AbyssalTasks = {
+    getTasks: () => tasks,
+    formatDateISO,
+    computeCalendarPriority,
+    getEffectivePriority,
+    PRIO_LABELS,
+    toggleTask(id) {
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      task.completed = !task.completed;
+      saveTasks();
+      render();
+      window.showToast && window.showToast(task.completed ? 'Task completed' : 'Task reopened');
+    },
+    openEdit(id) {
+      const task = tasks.find((t) => t.id === id);
+      if (task) openEditModal(task);
+    },
+    scheduleTask(id, dueDate, dueTime, durationMins) {
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      task.dueDate = dueDate || '';
+      task.dueTime = dueTime || '';
+      task.priority = computeCalendarPriority(task.dueDate) || task.priority || 'medium';
+      if (durationMins) task.durationMins = Number(durationMins) || 60;
+      saveTasks();
+      render();
+      window.showToast && window.showToast(dueTime ? `Scheduled at ${dueTime}` : 'Task updated');
+    },
+    unscheduleTask(id) {
+      const task = tasks.find((t) => t.id === id);
+      if (!task) return;
+      task.dueTime = '';
+      saveTasks();
+      render();
+      window.showToast && window.showToast('Moved to untimed tasks');
+    },
+    addTaskFromCalendar({ title, dueDate, dueTime, durationMins, priority }) {
+      const clean = (title || '').trim();
+      if (!clean) return null;
+      const newTask = {
+        id: cryptoId(),
+        title: clean,
+        note: '',
+        priority: computeCalendarPriority(dueDate) || priority || 'medium',
+        dueDate: dueDate || '',
+        dueTime: dueTime || '',
+        durationMins: Number(durationMins) || 60,
+        completed: false,
+        createdAt: Date.now(),
+      };
+      tasks.unshift(newTask);
+      saveTasks();
+      render();
+      window.showToast && window.showToast(dueTime ? `Scheduled for ${dueTime}` : 'Task added');
+      return newTask;
+    },
+    highlightTaskCard(id) {
+      const task = tasks.find((t) => t.id === id);
+      if (!task || !els.taskList) return;
+      const currentlyVisible = getFilteredTasks().some((t) => t.id === id);
+      if (!currentlyVisible) {
+        currentFilter = 'all';
+        searchQuery = '';
+        if (els.searchInput) els.searchInput.value = '';
+        els.filterTabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.filter === 'all'));
+        render();
+      }
+      const card = els.taskList.querySelector(`.task-item[data-id="${CSS.escape(id)}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.remove('is-calendar-pulse');
+        void card.offsetWidth;
+        card.classList.add('is-calendar-pulse');
+        setTimeout(() => card.classList.remove('is-calendar-pulse'), 1600);
+      }
+    },
+    subscribe(fn) {
+      if (typeof fn === 'function') listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
 
   loadTasks();
   render();
 
   // Refresh relative deadline labels every minute
-  setInterval(render, 60_000);
+  setInterval(() => render({ periodic: true }), 60_000);
 })();

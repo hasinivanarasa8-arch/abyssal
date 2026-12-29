@@ -29,30 +29,29 @@
         display: flex;
         align-items: center;
         gap: 14px;
-        padding: 12px 16px 12px 18px;
-        max-width: min(92vw, 460px);
-        border-radius: 999px;
-        background: linear-gradient(145deg, rgba(8, 36, 78, 0.88), rgba(3, 14, 34, 0.94));
-        border: 1px solid rgba(125, 211, 252, 0.42);
-        box-shadow: 0 20px 50px rgba(0, 4, 16, 0.72), 0 0 24px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(224, 242, 254, 0.26);
-        backdrop-filter: blur(20px) saturate(140%);
-        -webkit-backdrop-filter: blur(20px) saturate(140%);
-        color: #e0f2fe;
+        padding: 11px 14px 11px 16px;
+        max-width: min(92vw, 448px);
+        border-radius: 14px;
+        background: rgba(7, 20, 40, 0.90);
+        border: 1px solid rgba(168, 212, 240, 0.16);
+        box-shadow: 0 16px 40px rgba(0, 6, 16, 0.56);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        color: #e6f2fa;
         font-family: var(--font-body, 'Inter', system-ui, sans-serif);
         font-size: 0.84rem;
         opacity: 0;
-        transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .abyssal-update-banner.is-visible {
         opacity: 1;
         transform: translate(-50%, 0);
       }
       .abyssal-update-dot {
-        width: 8px;
-        height: 8px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
-        background: #7dd3fc;
-        box-shadow: 0 0 12px #38bdf8;
+        background: #67c5e8;
         flex-shrink: 0;
       }
       .abyssal-update-copy {
@@ -63,66 +62,65 @@
         flex: 1;
       }
       .abyssal-update-title {
-        font-weight: 600;
-        color: #e0f2fe;
+        font-weight: 500;
+        color: #e6f2fa;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .abyssal-update-progress {
-        height: 3px;
+        height: 2px;
         width: 100%;
         border-radius: 999px;
-        background: rgba(125, 211, 252, 0.18);
+        background: rgba(168, 212, 240, 0.16);
         overflow: hidden;
       }
       .abyssal-update-progress-bar {
         height: 100%;
         width: 0%;
         border-radius: 999px;
-        background: linear-gradient(90deg, #38bdf8, #bae6fd);
+        background: #67c5e8;
         transition: width 0.18s linear;
       }
       .abyssal-update-actions {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         flex-shrink: 0;
       }
       .abyssal-update-btn {
-        border: 1px solid rgba(186, 230, 253, 0.55);
-        border-radius: 999px;
-        padding: 7px 14px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        padding: 6px 12px;
         font-size: 0.78rem;
-        font-weight: 600;
+        font-weight: 500;
         cursor: pointer;
         white-space: nowrap;
-        transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        transition: background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
       }
       .abyssal-update-btn--primary {
-        background: linear-gradient(135deg, #0ea5e9, #2563eb);
-        color: #f0f9ff;
-        box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+        background: #67c5e8;
+        color: #051324;
       }
       .abyssal-update-btn--primary:hover:not(:disabled) {
-        transform: translateY(-1px);
-        box-shadow: 0 0 22px rgba(56, 189, 248, 0.5);
+        background: #84d3f0;
       }
       .abyssal-update-btn--ghost {
         background: transparent;
-        border-color: rgba(125, 211, 252, 0.28);
-        color: #bae6fd;
+        border-color: rgba(168, 212, 240, 0.16);
+        color: rgba(214, 234, 248, 0.84);
       }
       .abyssal-update-btn--ghost:hover:not(:disabled) {
-        background: rgba(56, 189, 248, 0.14);
+        background: rgba(168, 212, 240, 0.08);
+        border-color: rgba(168, 212, 240, 0.28);
       }
       .abyssal-update-btn:disabled {
-        opacity: 0.6;
+        opacity: 0.55;
         cursor: default;
       }
       @media (max-width: 520px) {
         .abyssal-update-banner {
-          border-radius: 18px;
+          border-radius: 14px;
           flex-wrap: wrap;
           justify-content: space-between;
           width: calc(100vw - 24px);

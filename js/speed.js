@@ -1,6 +1,6 @@
 /**
  * speed.js — Clean fast.com-inspired real browser network speed test.
- * Uses Cloudflare first, with a capped HTTPBin fallback when the primary endpoint is blocked.
+ * Uses Cloudflare Edge first, with a capped HTTPBin backup when the primary endpoint is blocked.
  */
 (function () {
   const DOWN_URL = 'https://speed.cloudflare.com/__down';
@@ -49,6 +49,8 @@
     navBadge: document.getElementById('navSpeedBadge'),
   };
 
+  if (!els.startBtn || !els.value) return;
+
   let controller = null;
   let running = false;
   let displayedSpeed = 0;
@@ -86,14 +88,16 @@
   }
 
   function setProgress(pct) {
-    els.progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    if (els.progressFill) {
+      els.progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    }
   }
 
   function setRunningUI(isRunning) {
     running = isRunning;
     els.startBtn.classList.toggle('is-testing', isRunning);
     els.startBtn.setAttribute('aria-label', isRunning ? 'Stop speed test' : 'Start speed test');
-    els.hint.textContent = isRunning ? 'Click to stop test' : 'Click to test again';
+    if (els.hint) els.hint.textContent = isRunning ? 'Stop test' : 'Run again';
     els.value.classList.toggle('is-testing', isRunning);
   }
 
@@ -154,7 +158,7 @@
     const warmDur = Math.max(0.05, (performance.now() - warmStart) / 1000);
     const estMbps = (1_000_000 * 8) / warmDur / 1_000_000;
     setSpeedDisplay(estMbps);
-    els.detailDownload.textContent = `${formatMbps(estMbps)} Mbps`;
+    if (els.detailDownload) els.detailDownload.textContent = `${formatMbps(estMbps)} Mbps`;
 
     // Choose payload size appropriate for connection speed
     const chunkBytes = activeServer.downloadChunkBytes ||
@@ -174,10 +178,9 @@
         const instMbps = ((totalBytes - lastSampleBytes) * 8) / elapsedWindow / 1_000_000;
         samples.push(instMbps);
         const avgMbps = (totalBytes * 8) / Math.max(0.05, (now - phaseStart) / 1000) / 1_000_000;
-        // Blend for responsive fast.com-like feel
         const blended = instMbps * 0.45 + avgMbps * 0.55;
         setSpeedDisplay(blended);
-        els.detailDownload.textContent = `${formatMbps(blended)} Mbps`;
+        if (els.detailDownload) els.detailDownload.textContent = `${formatMbps(blended)} Mbps`;
         lastSampleTime = now;
         lastSampleBytes = totalBytes;
         setProgress(16 + Math.min(54, ((now - phaseStart) / testDurationMs) * 54));
@@ -223,7 +226,6 @@
     const totalDur = Math.max(0.1, (performance.now() - phaseStart) / 1000);
     const overallMbps = (totalBytes * 8) / totalDur / 1_000_000;
 
-    // Trimmed mean of steady-state samples for accuracy
     if (samples.length >= 4) {
       const sorted = [...samples].sort((a, b) => a - b);
       const cut = Math.floor(sorted.length * 0.15);
@@ -256,7 +258,7 @@
       const mbps = (payloadSize * 8) / dt / 1_000_000;
       speeds.push(mbps);
       const avg = speeds.reduce((a, b) => a + b, 0) / speeds.length;
-      els.detailUpload.textContent = `${formatMbps(avg)} Mbps`;
+      if (els.detailUpload) els.detailUpload.textContent = `${formatMbps(avg)} Mbps`;
       setProgress(74 + ((i + 1) / 3) * 24);
     }
     return speeds.length ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
@@ -271,12 +273,12 @@
     controller = new AbortController();
     const { signal } = controller;
 
-    els.error.hidden = true;
-    els.detailDownload.textContent = 'Testing...';
-    els.detailUpload.textContent = 'Waiting...';
-    els.detailLatency.textContent = 'Testing...';
-    els.detailJitter.textContent = 'Testing...';
-    els.phase.textContent = 'Measuring latency...';
+    if (els.error) els.error.hidden = true;
+    if (els.detailDownload) els.detailDownload.textContent = 'Testing';
+    if (els.detailUpload) els.detailUpload.textContent = 'Waiting';
+    if (els.detailLatency) els.detailLatency.textContent = 'Testing';
+    if (els.detailJitter) els.detailJitter.textContent = 'Testing';
+    if (els.phase) els.phase.textContent = 'Measuring latency';
     setSpeedDisplay(0, true);
     setProgress(4);
     setRunningUI(true);
@@ -287,33 +289,33 @@
         activeServer = TEST_SERVERS[i];
         if (i > 0) {
           setSpeedDisplay(0, true);
-          els.detailDownload.textContent = 'Testing...';
-          els.detailUpload.textContent = 'Waiting...';
-          els.detailLatency.textContent = 'Testing...';
-          els.detailJitter.textContent = 'Testing...';
+          if (els.detailDownload) els.detailDownload.textContent = 'Testing';
+          if (els.detailUpload) els.detailUpload.textContent = 'Waiting';
+          if (els.detailLatency) els.detailLatency.textContent = 'Testing';
+          if (els.detailJitter) els.detailJitter.textContent = 'Testing';
           setProgress(4);
-          els.phase.textContent = 'Primary test server unavailable; trying backup...';
+          if (els.phase) els.phase.textContent = 'Trying backup server';
         }
 
         try {
           const { latency, jitter } = await measureLatency(signal);
-          els.detailLatency.textContent = `${latency} ms`;
-          els.detailJitter.textContent = `${jitter} ms`;
+          if (els.detailLatency) els.detailLatency.textContent = `${latency} ms`;
+          if (els.detailJitter) els.detailJitter.textContent = `${jitter} ms`;
           setProgress(15);
 
-          els.phase.textContent = 'Measuring download speed...';
+          if (els.phase) els.phase.textContent = 'Testing download';
           const downMbps = await measureDownload(signal);
           setSpeedDisplay(downMbps);
-          els.detailDownload.textContent = `${formatMbps(downMbps)} Mbps`;
+          if (els.detailDownload) els.detailDownload.textContent = `${formatMbps(downMbps)} Mbps`;
           setProgress(72);
 
-          els.phase.textContent = 'Measuring upload speed...';
+          if (els.phase) els.phase.textContent = 'Testing upload';
           const upMbps = await measureUpload(signal, downMbps);
-          els.detailUpload.textContent = `${formatMbps(upMbps)} Mbps`;
+          if (els.detailUpload) els.detailUpload.textContent = `${formatMbps(upMbps)} Mbps`;
 
           setSpeedDisplay(downMbps);
           setProgress(100);
-          els.phase.textContent = 'Test complete';
+          if (els.phase) els.phase.textContent = 'Complete';
           if (els.navBadge) {
             els.navBadge.textContent = `${formatMbps(downMbps)} Mbps`;
           }
@@ -329,14 +331,16 @@
     } catch (err) {
       setRunningUI(false);
       if (err && err.name === 'AbortError') {
-        els.phase.textContent = 'Test stopped';
+        if (els.phase) els.phase.textContent = 'Stopped';
         setProgress(0);
         return;
       }
       console.error('Speed test error:', err);
-      els.phase.textContent = 'Connection error';
-      els.error.textContent = `Unable to reach the speed-test services. Your internet may still be connected; a browser or network restriction can block these endpoints. Details: ${err?.message || 'Unknown network error'}`;
-      els.error.hidden = false;
+      if (els.phase) els.phase.textContent = 'Connection error';
+      if (els.error) {
+        els.error.textContent = `Unable to reach the speed-test services. Your internet may still be connected; a browser or network restriction can block these endpoints. Details: ${err?.message || 'Unknown network error'}`;
+        els.error.hidden = false;
+      }
       setProgress(0);
     }
   }
@@ -350,12 +354,15 @@
 
   els.startBtn.addEventListener('click', startTest);
 
-  els.moreBtn.addEventListener('click', () => {
-    const expanded = els.moreBtn.getAttribute('aria-expanded') === 'true';
-    els.moreBtn.setAttribute('aria-expanded', String(!expanded));
-    els.details.hidden = expanded;
-    els.moreBtn.textContent = expanded ? 'Show more info' : 'Hide extra info';
-  });
+  if (els.moreBtn && els.details) {
+    els.moreBtn.textContent = els.details.hidden ? 'More details' : 'Hide details';
+    els.moreBtn.addEventListener('click', () => {
+      const expanded = els.moreBtn.getAttribute('aria-expanded') === 'true';
+      els.moreBtn.setAttribute('aria-expanded', String(!expanded));
+      els.details.hidden = expanded;
+      els.moreBtn.textContent = expanded ? 'More details' : 'Hide details';
+    });
+  }
 
   window.SpeedChecker = {
     onViewEnter() {

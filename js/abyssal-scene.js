@@ -24,18 +24,23 @@
       canvas,
       alpha: true,
       antialias: true,
-      powerPreference: 'default',
+      powerPreference: 'low-power',
       premultipliedAlpha: false,
+      stencil: false,
     });
   } catch (error) {
     console.warn('Abyssal 3D scene unavailable; using the canvas fallback.', error);
     return;
   }
 
+  const MAX_PIXEL_RATIO = 2;
+  const getTargetPixelRatio = () => Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  let currentPixelRatio = getTargetPixelRatio();
+
   const vignette = stage.querySelector('.ocean-vignette');
   stage.insertBefore(renderer.domElement, vignette || null);
   renderer.setClearColor(0x000611, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
+  renderer.setPixelRatio(currentPixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.32;
@@ -304,7 +309,7 @@
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     uniforms: {
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.0) },
+      uPixelRatio: { value: currentPixelRatio },
     },
     vertexShader: `
       attribute float aSize;
@@ -595,7 +600,7 @@
         texture.generateMipmaps = true;
         texture.minFilter = THREE.LinearMipmapLinearFilter;
         texture.magFilter = THREE.LinearFilter;
-        texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
         whaleUniforms.uMap.value = texture;
         whaleMaterial.needsUpdate = true;
         referenceWhale.visible = true;
@@ -670,7 +675,7 @@
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     uniforms: {
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2.0) },
+      uPixelRatio: { value: currentPixelRatio },
     },
     vertexShader: `
       attribute float aSize;
@@ -794,6 +799,12 @@
   addFanCoral(1, 6.15, 0.84, 1.4);
 
   let activeView = document.body.dataset.view || 'tasks';
+  const isStaticView = (view) => view === 'speed' || view === 'calendar';
+  function renderStaticFrame() {
+    if (api.active && !document.hidden) {
+      renderer.render(scene, camera);
+    }
+  }
   taskLayer.visible = activeView === 'tasks';
   timerLayer.visible = activeView === 'timer';
   // Hide crude procedural green kelp/fan-coral placeholders until chosen reef artwork is added.
@@ -801,14 +812,30 @@
   api.active = true;
   document.body.classList.add('has-webgl-ocean');
 
-  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotionQuery = window.matchMedia
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+  let prefersReducedMotion = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+  if (reducedMotionQuery) {
+    const handleReducedMotionChange = (event) => {
+      prefersReducedMotion = Boolean(event.matches);
+      lastRenderAt = 0;
+    };
+    if (typeof reducedMotionQuery.addEventListener === 'function') {
+      reducedMotionQuery.addEventListener('change', handleReducedMotionChange);
+    } else if (typeof reducedMotionQuery.addListener === 'function') {
+      reducedMotionQuery.addListener(handleReducedMotionChange);
+    }
+  }
 
   let frameId = 0;
-  let startTime = performance.now();
-  let lastTime = startTime;
+  let elapsedTime = 0;
+  let lastTime = 0;
   let lastRenderAt = 0;
   // ~30 fps is silky-smooth for slow deep-sea drifting while drastically reducing GPU/battery draw.
+  // Under prefers-reduced-motion, step down to a calm ~12 fps cadence to further save battery.
   const FRAME_INTERVAL = 1000 / 32;
+  const REDUCED_FRAME_INTERVAL = 1000 / 12;
   let whaleLayout = { baseScale: 0.72, baseY: 0.1, z: -0.35, halfW: 7.9, compact: false };
   // Real humpback cruising stroke frequency ~0.27 Hz (one full up/down beat every ~3.7s).
   // State integrates actual thrust -> surge -> glide velocity along a curved migration path.
@@ -869,6 +896,11 @@
   function resize() {
     const width = Math.max(1, window.innerWidth);
     const height = Math.max(1, window.innerHeight);
+    const pr = getTargetPixelRatio();
+    if (pr !== currentPixelRatio) {
+      currentPixelRatio = pr;
+      renderer.setPixelRatio(pr);
+    }
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.position.z = width < 650 ? 16.7 : 15.4;
@@ -925,7 +957,6 @@
       referenceJelly.position.set(jellyX, jellyBaseY, jellyZ);
       referenceJelly.scale.setScalar(jellyScale);
     }
-    const pr = Math.min(window.devicePixelRatio || 1, 2.0);
     if (bubbleMaterial && bubbleMaterial.uniforms.uPixelRatio) {
       bubbleMaterial.uniforms.uPixelRatio.value = pr;
     }
@@ -938,6 +969,9 @@
       whaleLayout.baseY = compact ? -3.65 : 0.1;
       updateWhaleFrustum();
     }
+    if (isStaticView(activeView)) {
+      renderStaticFrame();
+    }
   }
   resize();
   initWhalePass(1, true);
@@ -946,7 +980,7 @@
   // Ultra-subtle damped pointer parallax so the jellyfish feels suspended behind the glass UI
   const jellyPointer = { tx: 0, ty: 0, x: 0, y: 0 };
   window.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'touch') return;
+    if (event.pointerType === 'touch' || document.hidden || activeView !== 'tasks') return;
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     jellyPointer.tx = (event.clientX / w - 0.5) * 2;
@@ -959,19 +993,24 @@
 
   function render(now) {
     frameId = 0;
-    if (document.hidden || !api.active) return;
-    if (lastRenderAt && now - lastRenderAt < FRAME_INTERVAL) {
+    if (document.hidden || !api.active || isStaticView(activeView)) return;
+    const targetInterval = prefersReducedMotion ? REDUCED_FRAME_INTERVAL : FRAME_INTERVAL;
+    if (lastRenderAt && now - lastRenderAt < targetInterval) {
       frameId = requestAnimationFrame(render);
       return;
     }
     lastRenderAt = now;
-    const dt = Math.min(0.06, (now - lastTime) / 1000);
+    const maxDt = prefersReducedMotion ? 0.1 : 0.06;
+    const rawDt = lastTime ? (now - lastTime) / 1000 : 0;
+    const dt = Math.min(maxDt, Math.max(0, rawDt));
     lastTime = now;
-    const time = (now - startTime) / 1000 * (prefersReducedMotion ? 0.12 : 1);
+    elapsedTime += dt * (prefersReducedMotion ? 0.12 : 1);
+    const time = elapsedTime;
 
     if (activeView === 'tasks') {
       const motionAmount = prefersReducedMotion ? 0.18 : 1;
       jellyMotion.forEach(({ creature, baseY, phase }) => {
+        if (!creature.group.visible) return;
         creature.update(time, dt, motionAmount);
         creature.group.position.y = baseY + Math.sin(time * 0.34 + phase) * 0.032 * motionAmount;
       });
@@ -1181,6 +1220,7 @@
         const flukeWorldY = whaleState.y + (sx * sinR + sy * cosR);
 
         wakeSpawnTimer -= dt * (0.45 + thrust * 1.55);
+        let wakeSpawned = false;
         if (wakeSpawnTimer <= 0 && motionAmount > 0.3) {
           wakeSpawnTimer = 0.095;
           spawnWakeMote(
@@ -1191,9 +1231,12 @@
             -flukeVel * 0.14,
             0.48 + thrust * 0.62
           );
+          wakeSpawned = true;
         }
+        let wakeActive = wakeSpawned;
         for (let i = 0; i < WAKE_COUNT; i++) {
           if (wakeLife[i] <= 0) continue;
+          wakeActive = true;
           wakeAge[i] += dt;
           if (wakeAge[i] >= wakeLife[i]) {
             wakeAlpha[i] = 0;
@@ -1208,9 +1251,13 @@
           wakeVel[i].y = wakeVel[i].y * (1 - dt * 0.5) + 0.03 * dt;
           wakeAlpha[i] = Math.sin(p * Math.PI) * 0.62 * (1 - p * 0.5);
         }
-        wakeGeometry.attributes.position.needsUpdate = true;
-        wakeGeometry.attributes.aAlpha.needsUpdate = true;
-        wakeGeometry.attributes.aSize.needsUpdate = true;
+        if (wakeActive) {
+          wakeGeometry.attributes.position.needsUpdate = true;
+          wakeGeometry.attributes.aAlpha.needsUpdate = true;
+        }
+        if (wakeSpawned) {
+          wakeGeometry.attributes.aSize.needsUpdate = true;
+        }
       } else if (whales && whales.group.visible) {
         whales.update(time, dt);
       }
@@ -1224,28 +1271,40 @@
       cancelAnimationFrame(frameId);
       frameId = 0;
     }
+    lastTime = 0;
+    lastRenderAt = 0;
   }
 
   function start() {
-    if (!frameId && !document.hidden && api.active && activeView !== 'speed') {
-      lastTime = performance.now();
+    if (!frameId && !document.hidden && api.active && !isStaticView(activeView)) {
+      lastTime = 0;
+      lastRenderAt = 0;
       frameId = requestAnimationFrame(render);
     }
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop();
-    else start();
+    if (document.hidden) {
+      stop();
+    } else if (isStaticView(activeView)) {
+      renderStaticFrame();
+    } else {
+      start();
+    }
   });
-  start();
+  if (isStaticView(activeView)) {
+    renderStaticFrame();
+  } else {
+    start();
+  }
 
   api.setView = (view) => {
     activeView = view;
     taskLayer.visible = view === 'tasks';
     timerLayer.visible = view === 'timer';
     reef.visible = false;
-    if (view === 'speed') {
+    if (isStaticView(view)) {
       stop();
-      if (api.active) renderer.render(scene, camera);
+      renderStaticFrame();
       return;
     }
     if (view === 'timer') {
@@ -1261,5 +1320,16 @@
     api.active = false;
     stop();
     document.body.classList.remove('has-webgl-ocean');
+  });
+
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    api.active = true;
+    document.body.classList.add('has-webgl-ocean');
+    resize();
+    if (isStaticView(activeView)) {
+      renderStaticFrame();
+    } else {
+      start();
+    }
   });
 })();
