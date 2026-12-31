@@ -38,6 +38,7 @@
   function switchView(view, updateHash = true) {
     if (!VIEW_LABELS[view]) view = 'tasks';
     if (window.AbyssalTimePicker) window.AbyssalTimePicker.close();
+    if (window.AbyssalCampusNet) window.AbyssalCampusNet.closeModal();
     currentView = view;
     els.body.dataset.view = view;
     if (els.activeLabel) els.activeLabel.textContent = VIEW_LABELS[view];
@@ -62,6 +63,7 @@
       window.AbyssalCalendar.onViewEnter();
     }
     if (window.TimerModule) window.TimerModule.syncVisibility();
+    if (window.AbyssalSpotify) window.AbyssalSpotify.onViewChange(view);
     if (view === 'speed' && window.SpeedChecker) {
       window.SpeedChecker.onViewEnter();
     } else if (view !== 'speed' && window.SpeedChecker) {

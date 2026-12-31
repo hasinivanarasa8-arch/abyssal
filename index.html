@@ -19,78 +19,8 @@
     <div class="ocean-photo ocean-photo--speed"></div>
     <div class="ocean-gradient-overlay"></div>
     <div class="ocean-caustics"></div>
-    <img id="oceanReefFloor" class="ocean-reef-floor" alt="" aria-hidden="true" />
+    <img id="oceanSunbeams" class="ocean-sunbeams" alt="" aria-hidden="true" />
     <canvas id="oceanCanvas" aria-hidden="true"></canvas>
-    <div class="ocean-manta-layer" aria-hidden="true">
-      <svg class="manta-svg" viewBox="0 0 760 440" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <radialGradient id="abyssMantaHalo" cx="50%" cy="48%" r="46%">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.26" />
-            <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.09" />
-            <stop offset="100%" stop-color="#010612" stop-opacity="0" />
-          </radialGradient>
-          <linearGradient id="abyssMantaBody" x1="180" y1="90" x2="540" y2="330" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.56" />
-            <stop offset="32%" stop-color="#0c4a8a" stop-opacity="0.72" />
-            <stop offset="72%" stop-color="#062148" stop-opacity="0.82" />
-            <stop offset="100%" stop-color="#020c22" stop-opacity="0.84" />
-          </linearGradient>
-          <linearGradient id="abyssMantaRim" x1="140" y1="60" x2="620" y2="310" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.82" />
-            <stop offset="45%" stop-color="#67e8f9" stop-opacity="0.50" />
-            <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.16" />
-          </linearGradient>
-          <linearGradient id="abyssMantaBelly" x1="300" y1="160" x2="460" y2="280" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.30" />
-            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.04" />
-          </linearGradient>
-          <filter id="abyssMantaGlow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <ellipse cx="380" cy="215" rx="310" ry="155" fill="url(#abyssMantaHalo)" />
-        <path d="M446 270 C505 322, 578 354, 672 372 C698 377, 722 378, 742 374" stroke="url(#abyssMantaRim)" stroke-width="2.4" stroke-linecap="round" opacity="0.6" />
-        <g class="manta-wing-left">
-          <path d="M342 150 C280 96, 178 44, 96 42 C122 106, 170 166, 250 202 C292 221, 326 232, 352 240 Z" fill="url(#abyssMantaBody)" stroke="url(#abyssMantaRim)" stroke-width="1.6" />
-          <path d="M114 54 C180 68, 252 108, 314 156" stroke="#bae6fd" stroke-width="1.2" opacity="0.44" />
-          <g filter="url(#abyssMantaGlow)" fill="#a5f3fc">
-            <circle cx="206" cy="112" r="3.2" opacity="0.72" />
-            <circle cx="232" cy="128" r="2.2" opacity="0.60" />
-            <circle cx="178" cy="96" r="2.0" opacity="0.58" />
-            <circle cx="256" cy="154" r="2.6" opacity="0.64" />
-            <circle cx="220" cy="158" r="1.8" opacity="0.50" />
-            <circle cx="288" cy="176" r="2.1" opacity="0.56" />
-          </g>
-        </g>
-        <g class="manta-wing-right">
-          <path d="M380 184 C458 176, 560 128, 650 86 C622 156, 558 228, 466 258 C430 270, 396 274, 370 264 Z" fill="url(#abyssMantaBody)" stroke="url(#abyssMantaRim)" stroke-width="1.6" />
-          <path d="M626 102 C560 144, 488 182, 412 198" stroke="#bae6fd" stroke-width="1.2" opacity="0.42" />
-          <g filter="url(#abyssMantaGlow)" fill="#a5f3fc">
-            <circle cx="536" cy="166" r="3.1" opacity="0.70" />
-            <circle cx="566" cy="144" r="2.1" opacity="0.56" />
-            <circle cx="504" cy="196" r="2.4" opacity="0.62" />
-            <circle cx="476" cy="222" r="1.9" opacity="0.50" />
-            <circle cx="592" cy="126" r="1.8" opacity="0.48" />
-          </g>
-        </g>
-        <path d="M294 166 C268 158, 250 148, 240 132 C258 128, 280 138, 304 152 C332 146, 360 156, 384 180 C412 206, 442 240, 456 274 C422 276, 382 268, 350 248 C312 224, 286 198, 294 166 Z" fill="url(#abyssMantaBody)" stroke="url(#abyssMantaRim)" stroke-width="1.8" />
-        <ellipse cx="364" cy="208" rx="46" ry="20" transform="rotate(28 364 208)" fill="url(#abyssMantaBelly)" />
-        <path d="M258 152 C242 152, 224 142, 214 128" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" opacity="0.66" />
-        <path d="M312 132 C304 114, 294 102, 280 96" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round" opacity="0.58" />
-        <path d="M316 168 C354 196, 396 232, 440 264" stroke="#e0f2fe" stroke-width="1.3" opacity="0.46" filter="url(#abyssMantaGlow)" />
-        <g fill="#7dd3fc" opacity="0.58">
-          <circle cx="136" cy="148" r="1.5" />
-          <circle cx="290" cy="264" r="1.8" />
-          <circle cx="486" cy="296" r="1.4" />
-          <circle cx="624" cy="214" r="1.6" />
-          <circle cx="578" cy="316" r="1.2" />
-        </g>
-      </svg>
-    </div>
     <div class="ocean-vignette"></div>
   </div>
 
@@ -274,6 +204,8 @@
         </div>
         <ol id="lapsList" class="laps-list"></ol>
       </div>
+
+      <section class="spotify-card" id="spotifyPlayerCard" aria-label="Spotify focus player"></section>
     </section>
 
     <!-- ==================== VIEW 4: SPEED ==================== -->
@@ -332,6 +264,23 @@
           </div>
         </div>
       </div>
+
+      <!-- Subtle bottom-right emblem for automatic campus network sign-in -->
+      <button
+        type="button"
+        class="campus-net-trigger"
+        id="campusNetTrigger"
+        data-state="idle"
+        aria-label="Campus network auto-connect"
+        title="Abyssal Network Bridge"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4.5 10.5a11.5 11.5 0 0 1 15 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M7.5 13.8a7.2 7.2 0 0 1 9 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          <circle cx="12" cy="17.2" r="1.6" fill="currentColor" />
+        </svg>
+        <span class="campus-net-dot" aria-hidden="true"></span>
+      </button>
     </section>
   </main>
 
@@ -409,19 +358,72 @@
     </form>
   </div>
 
+  <div id="campusNetBackdrop" class="modal-backdrop" hidden></div>
+  <div id="campusNetModal" class="campus-net-modal" role="dialog" aria-modal="true" aria-labelledby="campusNetTitle" hidden>
+    <div class="modal-header">
+      <h2 id="campusNetTitle" class="modal-title">Campus network</h2>
+      <button type="button" id="campusNetClose" class="modal-close-btn" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="campus-status-bar">
+      <div class="campus-status-text">
+        <div id="campusStatusSsid" class="campus-status-ssid">Checking Wi-Fi...</div>
+        <div id="campusStatusMsg" class="campus-status-msg">Ready</div>
+      </div>
+      <button type="button" id="campusCheckNowBtn" class="campus-mini-btn">Check now</button>
+    </div>
+
+    <form id="campusNetForm" class="edit-form" autocomplete="off">
+      <label class="campus-toggle-row">
+        <span>Auto-connect on campus Wi-Fi</span>
+        <input type="checkbox" id="campusEnabledToggle" checked />
+      </label>
+
+      <div class="edit-grid">
+        <label class="field-group">
+          <span class="field-label">Username</span>
+          <input type="text" id="campusUsername" class="field-input" autocomplete="off" placeholder="Campus login ID" />
+        </label>
+        <label class="field-group">
+          <span class="field-label">Password</span>
+          <input type="password" id="campusPassword" class="field-input" autocomplete="new-password" placeholder="Enter password" />
+        </label>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Networks</span>
+        <div id="campusProfilesList" class="campus-profiles-list"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="campusClearBtn" class="btn-modal-cancel">Clear saved</button>
+        <button type="submit" id="campusSaveBtn" class="btn-modal-save">Save &amp; enable</button>
+      </div>
+    </form>
+
+    <p id="campusNetNote" class="campus-note">Credentials are encrypted locally with Windows DPAPI in AppData — never stored inside this repository.</p>
+  </div>
+
   <div id="abyssalTimePopover" class="abyssal-tp-popover" role="dialog" aria-label="Select time" hidden></div>
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <script src="vendor/three.min.js"></script>
-  <script src="js/jellyfish-3d.js"></script>
   <script src="js/whale-3d.js"></script>
-  <script src="js/jellyfish-reference-texture.js"></script>
   <script src="js/whale-reference-texture.js"></script>
-  <script src="js/coral-reef-texture.js"></script>
+  <script src="js/ocean-sunbeams-texture.js"></script>
   <script>
     (function () {
-      var img = document.getElementById('oceanReefFloor');
-      if (img && window.AbyssalCoralReef) img.src = window.AbyssalCoralReef;
+      var bindings = [
+        ['oceanSunbeams', window.AbyssalOceanSunbeams]
+      ];
+      for (var i = 0; i < bindings.length; i++) {
+        var el = document.getElementById(bindings[i][0]);
+        if (el && bindings[i][1]) el.src = bindings[i][1];
+      }
     })();
   </script>
   <script src="js/abyssal-scene.js"></script>
@@ -431,7 +433,10 @@
   <script src="js/tasks.js"></script>
   <script src="js/timer.js"></script>
   <script src="js/speed.js"></script>
+  <script src="js/recurring.js"></script>
   <script src="js/calendar.js"></script>
+  <script src="js/spotify.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/campus-net.js"></script>
 </body>
 </html>

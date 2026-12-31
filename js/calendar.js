@@ -1,6 +1,6 @@
 /**
  * calendar.js — Dedicated Depth-Zone Calendar view & minimalist Day Current strip.
- * Syncs live with window.AbyssalTasks (abyssal_tasks_v1).
+ * Syncs live with window.AbyssalTasks (abyssal_tasks_v1) and window.AbyssalRecurring (abyssal_recurring_v1).
  */
 (function () {
   const DAY_START_HR = 8;
@@ -117,10 +117,99 @@
       .map((t) => {
         const startHr = parseTimeToHour(t.dueTime);
         const durMins = Number(t.durationMins) || 60;
-        return { task: t, startHr, durMins, durHr: durMins / 60 };
+        return { type: 'task', task: t, startHr, durMins, durHr: durMins / 60 };
       })
       .filter((item) => item.startHr !== null)
       .sort((a, b) => a.startHr - b.startHr);
+  }
+
+  function recurringForDate(iso) {
+    if (!window.AbyssalRecurring || !window.AbyssalRecurring.getEventsForDate) {
+      return [];
+    }
+    return window.AbyssalRecurring.getEventsForDate(iso)
+      .map((ev) => {
+        const startHr = parseTimeToHour(ev.startTime);
+        const durMins = Number(ev.durationMins) || 50;
+        return { type: 'recurring', event: ev, startHr, durMins, durHr: durMins / 60 };
+      })
+      .filter((item) => item.startHr !== null)
+      .sort((a, b) => a.startHr - b.startHr);
+  }
+
+  function combinedTimelineForDate(iso) {
+    return [...timedTasksForDate(iso), ...recurringForDate(iso)].sort((a, b) => {
+      if (a.startHr !== b.startHr) return a.startHr - b.startHr;
+      if (a.type !== b.type) return a.type === 'recurring' ? -1 : 1;
+      const aTitle = a.type === 'recurring' ? a.event.title : a.task.title;
+      const bTitle = b.type === 'recurring' ? b.event.title : b.task.title;
+      return aTitle.localeCompare(bTitle);
+    });
+  }
+
+  function formatRecurringMeta(ev) {
+    return [ev.code, ev.slot, ev.instructor].filter(Boolean).join(' · ');
+  }
+
+  function assignOverlapColumns(items, minDurHr) {
+    if (!items.length) return [];
+    const prepared = items
+      .map((item) => {
+        const clampedStart = Math.max(DAY_START_HR, Math.min(DAY_END_HR - 0.5, item.startHr));
+        const clampedEnd = Math.min(DAY_END_HR, item.startHr + item.durHr);
+        const clampedDur = Math.max(minDurHr, Math.min(DAY_END_HR - clampedStart, clampedEnd - clampedStart));
+        return {
+          ...item,
+          clampedStart,
+          clampedDur,
+          visStart: clampedStart,
+          visEnd: clampedStart + clampedDur,
+          col: 0,
+          totalCols: 1,
+        };
+      })
+      .sort((a, b) => a.visStart - b.visStart);
+
+    const clusters = [];
+    let currentCluster = [];
+    let clusterMaxEnd = -Infinity;
+
+    for (const item of prepared) {
+      if (!currentCluster.length || item.visStart >= clusterMaxEnd - 1e-6) {
+        if (currentCluster.length) clusters.push(currentCluster);
+        currentCluster = [item];
+        clusterMaxEnd = item.visEnd;
+      } else {
+        currentCluster.push(item);
+        if (item.visEnd > clusterMaxEnd) clusterMaxEnd = item.visEnd;
+      }
+    }
+    if (currentCluster.length) clusters.push(currentCluster);
+
+    for (const cluster of clusters) {
+      const colEnds = [];
+      for (const item of cluster) {
+        let assignedCol = -1;
+        for (let c = 0; c < colEnds.length; c++) {
+          if (colEnds[c] <= item.visStart + 1e-6) {
+            assignedCol = c;
+            colEnds[c] = item.visEnd;
+            break;
+          }
+        }
+        if (assignedCol === -1) {
+          assignedCol = colEnds.length;
+          colEnds.push(item.visEnd);
+        }
+        item.col = assignedCol;
+      }
+      const totalCols = colEnds.length;
+      for (const item of cluster) {
+        item.totalCols = totalCols;
+      }
+    }
+
+    return prepared;
   }
 
   function untimedActiveTasks() {
@@ -132,10 +221,11 @@
     let cursor = 9.0;
     const endBound = 21.0;
     for (const item of timedList) {
-      const s = Math.max(cursor, item.startHr);
+      if (cursor >= endBound) break;
+      const s = Math.min(endBound, Math.max(cursor, item.startHr));
       const e = item.startHr + item.durHr;
       if (s - cursor >= minHours) {
-        slots.push({ start: cursor, end: Math.min(s, endBound), durHr: Math.min(s, endBound) - cursor });
+        slots.push({ start: cursor, end: s, durHr: s - cursor });
       }
       if (e > cursor) cursor = Math.min(e, endBound);
     }
@@ -159,10 +249,10 @@
     const viewHrs = (scroller.clientHeight || 480) / PX_PER_HR;
     const isToday = state.selectedDate === todayISO();
     const nowHr = nowDecimalHour();
-    const timed = timedTasksForDate(state.selectedDate);
+    const timed = combinedTimelineForDate(state.selectedDate);
     const firstTaskHr = timed.length ? timed[0].startHr : null;
     const nextActive = isToday
-      ? timed.find((item) => !item.task.completed && item.startHr + item.durHr >= nowHr)
+      ? timed.find((item) => (item.type === 'recurring' || !item.task.completed) && item.startHr + item.durHr >= nowHr)
       : null;
 
     let targetHr;
@@ -198,19 +288,120 @@
     const tIso = todayISO();
     const isToday = iso === tIso;
     const info = formatDayHeading(iso);
-    const timed = timedTasksForDate(iso);
+    const timed = combinedTimelineForDate(iso);
     const untimedCount = allTasks().filter((t) => !t.completed && (!t.dueTime || (t.dueDate === iso && !t.dueTime))).length;
     const nowHr = nowDecimalHour();
 
-    const capsulesHtml = timed.length
-      ? timed.map(({ task, startHr, durMins, durHr }) => {
-          const clampedStart = Math.max(DAY_START_HR, Math.min(DAY_END_HR - 0.5, startHr));
-          const leftPct = ((clampedStart - DAY_START_HR) / DAY_SPAN) * 100;
-          const rawWidthPct = (durHr / DAY_SPAN) * 100;
-          const widthPct = Math.max(8, Math.min(100 - leftPct, rawWidthPct));
+    const stripItems = timed.map((item) => {
+      const clampedStart = Math.max(DAY_START_HR, Math.min(DAY_END_HR - 0.5, item.startHr));
+      const clampedEnd = Math.min(DAY_END_HR, item.startHr + item.durHr);
+      const visibleDurHr = Math.max(0.25, clampedEnd - clampedStart);
+      const leftPct = ((clampedStart - DAY_START_HR) / DAY_SPAN) * 100;
+      const rawWidthPct = (visibleDurHr / DAY_SPAN) * 100;
+      return { ...item, clampedStart, leftPct, rawWidthPct };
+    });
+
+    const capsules = stripItems.map((item) => {
+      const { leftPct, rawWidthPct } = item;
+      let nextLeftPct = null;
+      for (const other of stripItems) {
+        if (other.leftPct > leftPct + 0.1 && (nextLeftPct === null || other.leftPct < nextLeftPct)) {
+          nextLeftPct = other.leftPct;
+        }
+      }
+      const maxAvail = Math.max(0, 100 - leftPct);
+      const minCapWidth = Math.min(4.2, maxAvail);
+      const desiredWidth = Math.max(rawWidthPct, 8);
+      const maxNoOverlap = nextLeftPct !== null
+        ? Math.max(rawWidthPct, nextLeftPct - leftPct - 0.35)
+        : maxAvail;
+      const widthPct = Math.min(maxAvail, Math.max(minCapWidth, Math.min(desiredWidth, maxNoOverlap)));
+      return {
+        ...item,
+        widthPct,
+        rightPct: leftPct + widthPct,
+        lane: 0,
+        totalLanes: 1,
+      };
+    });
+
+    const capClusters = [];
+    let currentCapCluster = [];
+    let clusterMaxRight = -Infinity;
+
+    for (const cap of capsules) {
+      if (!currentCapCluster.length || cap.leftPct >= clusterMaxRight - 0.05) {
+        if (currentCapCluster.length) capClusters.push(currentCapCluster);
+        currentCapCluster = [cap];
+        clusterMaxRight = cap.rightPct;
+      } else {
+        currentCapCluster.push(cap);
+        if (cap.rightPct > clusterMaxRight) clusterMaxRight = cap.rightPct;
+      }
+    }
+    if (currentCapCluster.length) capClusters.push(currentCapCluster);
+
+    for (const cluster of capClusters) {
+      const laneEnds = [];
+      for (const cap of cluster) {
+        let assignedLane = -1;
+        for (let l = 0; l < laneEnds.length; l++) {
+          if (laneEnds[l] <= cap.leftPct + 0.05) {
+            assignedLane = l;
+            laneEnds[l] = cap.rightPct;
+            break;
+          }
+        }
+        if (assignedLane === -1) {
+          assignedLane = laneEnds.length;
+          laneEnds.push(cap.rightPct);
+        }
+        cap.lane = assignedLane;
+      }
+      const totalLanes = laneEnds.length;
+      for (const cap of cluster) {
+        cap.totalLanes = totalLanes;
+      }
+    }
+
+    const capsulesHtml = capsules.length
+      ? capsules.map((item) => {
+          const { startHr, durMins, durHr, leftPct, widthPct, lane, totalLanes } = item;
+          const rangeText = `${fmtHour(startHr)}–${fmtHour(startHr + durHr)}`;
+          const tipEdge = leftPct < 14 ? 'tip-left' : (leftPct + widthPct > 86 ? 'tip-right' : '');
+          const laneStyle = totalLanes > 1
+            ? `;top:calc(2px + (100% - 4px) * ${lane} / ${totalLanes});height:calc((100% - 4px) / ${totalLanes} - 1px);bottom:auto;`
+            : '';
+
+          if (item.type === 'recurring') {
+            const ev = item.event;
+            const isLive = isToday && nowHr >= startHr && nowHr < startHr + durHr;
+            const minsLeft = isLive ? Math.max(1, Math.round((startHr + durHr - nowHr) * 60)) : 0;
+            const tip = [
+              ev.title,
+              `${rangeText} (${fmtDur(durMins)})`,
+              formatRecurringMeta(ev),
+              'Weekly',
+              isLive ? `In progress, ${minsLeft}m left` : '',
+            ].filter(Boolean).join(' — ');
+            const cls = [
+              'dc-capsule',
+              'is-recurring',
+              isLive ? 'is-inprogress' : '',
+              tipEdge,
+            ].filter(Boolean).join(' ');
+
+            return `
+              <button type="button" class="${cls}" style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%${laneStyle}" data-dc-recurring="${esc(ev.id)}" aria-label="${esc(tip)}">
+                <span class="dc-capsule-label">${esc(ev.title)}</span>
+                <span class="dc-tooltip">${esc(tip)}</span>
+              </button>
+            `;
+          }
+
+          const { task } = item;
           const isLive = !task.completed && isToday && nowHr >= startHr && nowHr <= startHr + durHr;
           const minsLeft = isLive ? Math.max(1, Math.round((startHr + durHr - nowHr) * 60)) : 0;
-          const rangeText = `${fmtHour(startHr)}–${fmtHour(startHr + durHr)}`;
           const effPrio = window.AbyssalTasks && window.AbyssalTasks.getEffectivePriority
             ? window.AbyssalTasks.getEffectivePriority(task)
             : task.priority;
@@ -224,7 +415,6 @@
             isLive ? `In progress, ${minsLeft}m left` : (task.completed ? 'Completed' : ''),
           ].filter(Boolean);
           const tip = tipParts.join(' — ');
-          const tipEdge = leftPct < 14 ? 'tip-left' : (leftPct + widthPct > 86 ? 'tip-right' : '');
           const cls = [
             'dc-capsule',
             task.completed ? 'is-done' : '',
@@ -235,7 +425,7 @@
           ].filter(Boolean).join(' ');
 
           return `
-            <button type="button" class="${cls}" style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%" data-dc-task="${esc(task.id)}" aria-label="${esc(tip)}">
+            <button type="button" class="${cls}" style="left:${leftPct.toFixed(2)}%;width:${widthPct.toFixed(2)}%${laneStyle}" data-dc-task="${esc(task.id)}" aria-label="${esc(tip)}">
               <span class="dc-capsule-label">${task.completed ? '✓ ' : ''}${esc(task.title)}</span>
               <span class="dc-tooltip">${esc(tip)}</span>
             </button>
@@ -314,11 +504,12 @@
 
   function buildDayTimelineHTML(iso) {
     const totalH = DAY_SPAN * PX_PER_HR + TRACK_TOP_PAD + 14;
-    const timed = timedTasksForDate(iso);
+    const timed = assignOverlapColumns(combinedTimelineForDate(iso), 0.45);
     const isToday = iso === todayISO();
     const nowHr = nowDecimalHour();
     const showNow = isToday && nowHr >= 7.5 && nowHr <= 23.5;
     const nowClamped = Math.max(DAY_START_HR, Math.min(DAY_END_HR, nowHr));
+    const repeatIcon = '<span class="tl-repeat-icon" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M12.5 5.5A4.8 4.8 0 0 0 4.3 4.3L3 5.5M3 2.8v2.7h2.7M3.5 10.5a4.8 4.8 0 0 0 8.2 1.2L13 10.5M13 13.2v-2.7h-2.7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 
     let hoursHtml = '';
     let slotsHtml = '';
@@ -346,15 +537,72 @@
       <span class="zone-label" style="top:${TRACK_TOP_PAD + (18 - DAY_START_HR) * PX_PER_HR + 8}px">Evening</span>
     `;
 
-    const eventsHtml = timed.map(({ task, startHr, durMins, durHr }) => {
-      const clampedStart = Math.max(DAY_START_HR, Math.min(DAY_END_HR - 0.5, startHr));
-      const clampedDur = Math.max(0.45, Math.min(DAY_END_HR - clampedStart, durHr));
+    const eventsHtml = timed.map((item) => {
+      const { startHr, durMins, durHr, clampedStart, clampedDur, col, totalCols } = item;
       const top = TRACK_TOP_PAD + (clampedStart - DAY_START_HR) * PX_PER_HR + 2;
       const h = Math.max(clampedDur * PX_PER_HR - 4, 28);
+      const isCompact = h < 48;
+      const range = `${fmtHour(startHr)}–${fmtHour(startHr + durHr)}`;
+      const overlapStyle = totalCols > 1
+        ? `;left:calc(56px + (100% - 68px) * ${col} / ${totalCols} + ${col > 0 ? 2 : 0}px);width:calc((100% - 68px) / ${totalCols} - ${(col > 0 ? 2 : 0) + (col < totalCols - 1 ? 2 : 0)}px)`
+        : '';
+
+      if (item.type === 'recurring') {
+        const ev = item.event;
+        const isLive = isToday && nowHr >= startHr && nowHr < startHr + durHr;
+        const pct = isLive ? Math.min(100, Math.max(8, Math.round(((nowHr - startHr) / durHr) * 100))) : 0;
+        const minsLeft = isLive ? Math.max(1, Math.round((startHr + durHr - nowHr) * 60)) : 0;
+        const courseMeta = formatRecurringMeta(ev);
+        const cls = [
+          'tl-event',
+          'is-recurring',
+          isLive ? 'is-inprogress' : '',
+          isCompact ? 'is-compact' : '',
+          totalCols > 1 ? 'is-overlap' : '',
+        ].filter(Boolean).join(' ');
+
+        if (isCompact) {
+          return `
+            <div class="${cls}" style="top:${top}px;height:${h}px${overlapStyle}">
+              <div class="tl-ev-left">
+                ${repeatIcon}
+                <span class="tl-ev-title">${esc(ev.title)}</span>
+                ${courseMeta ? `<span class="tl-ev-course-meta">${esc(courseMeta)}</span>` : ''}
+              </div>
+              <div class="tl-ev-right">
+                ${isLive ? `<span class="tl-live-chip">${minsLeft}m left</span>` : ''}
+                <span class="tl-ev-meta">${range}</span>
+                <button type="button" class="tl-unsched-btn" data-tl-remove-rec="${esc(ev.id)}" title="Remove weekly event" aria-label="Remove weekly ${esc(ev.title)}">×</button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="${cls}" style="top:${top}px;height:${h}px${overlapStyle}">
+            <div class="tl-ev-top">
+              <div class="tl-ev-left">
+                ${repeatIcon}
+                <span class="tl-ev-title">${esc(ev.title)}</span>
+              </div>
+              <div class="tl-ev-right">
+                <span class="tl-ev-meta">Weekly · ${fmtDur(durMins)}</span>
+                <button type="button" class="tl-unsched-btn" data-tl-remove-rec="${esc(ev.id)}" title="Remove weekly event" aria-label="Remove weekly ${esc(ev.title)}">×</button>
+              </div>
+            </div>
+            <div class="tl-ev-sub">
+              <span>${range}</span>
+              ${courseMeta ? `<span>${esc(courseMeta)}</span>` : ''}
+              ${isLive ? `<span class="tl-live-chip">In progress · ${minsLeft}m left</span><span class="tl-progress"><span class="tl-progress-bar" style="width:${pct}%"></span></span>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      const { task } = item;
       const isLive = !task.completed && isToday && nowHr >= startHr && nowHr <= startHr + durHr;
       const pct = isLive ? Math.min(100, Math.max(8, Math.round(((nowHr - startHr) / durHr) * 100))) : 0;
       const minsLeft = isLive ? Math.max(1, Math.round((startHr + durHr - nowHr) * 60)) : 0;
-      const isCompact = h < 48;
       const effPrio = window.AbyssalTasks && window.AbyssalTasks.getEffectivePriority
         ? window.AbyssalTasks.getEffectivePriority(task)
         : task.priority;
@@ -366,15 +614,15 @@
         !task.completed && effPrio === 'very-high' ? 'is-very-high' : '',
         !task.completed && effPrio === 'high' ? 'is-high' : '',
         isCompact ? 'is-compact' : '',
+        totalCols > 1 ? 'is-overlap' : '',
       ].filter(Boolean).join(' ');
-      const range = `${fmtHour(startHr)}–${fmtHour(startHr + durHr)}`;
       const prioTag = !task.completed && (effPrio === 'very-high' || effPrio === 'high')
         ? `<span class="task-prio" data-priority="${esc(effPrio)}"><span class="prio-dot" aria-hidden="true"></span>${esc(prioLabel)}</span>`
         : '';
 
       if (isCompact) {
         return `
-          <div class="${cls}" style="top:${top}px;height:${h}px" draggable="true" data-tl-task="${esc(task.id)}" data-drag-id="${esc(task.id)}">
+          <div class="${cls}" style="top:${top}px;height:${h}px${overlapStyle}" draggable="true" data-tl-task="${esc(task.id)}" data-drag-id="${esc(task.id)}">
             <div class="tl-ev-left">
               <button type="button" class="tl-check" data-tl-toggle="${esc(task.id)}" aria-label="Toggle ${esc(task.title)}">${task.completed ? '✓' : ''}</button>
               <span class="tl-ev-title">${esc(task.title)}</span>
@@ -388,7 +636,7 @@
       }
 
       return `
-        <div class="${cls}" style="top:${top}px;height:${h}px" draggable="true" data-tl-task="${esc(task.id)}" data-drag-id="${esc(task.id)}">
+        <div class="${cls}" style="top:${top}px;height:${h}px${overlapStyle}" draggable="true" data-tl-task="${esc(task.id)}" data-drag-id="${esc(task.id)}">
           <div class="tl-ev-top">
             <div class="tl-ev-left">
               <button type="button" class="tl-check" data-tl-toggle="${esc(task.id)}" aria-label="Toggle ${esc(task.title)}">${task.completed ? '✓' : ''}</button>
@@ -462,13 +710,33 @@
     }
 
     const cols = weekDates.map((iso) => {
-      const timed = timedTasksForDate(iso);
+      const timed = assignOverlapColumns(combinedTimelineForDate(iso), 0.5);
       const isToday = iso === tIso;
-      const evs = timed.map(({ task, startHr, durMins, durHr }) => {
-        const clampedStart = Math.max(DAY_START_HR, Math.min(DAY_END_HR - 0.5, startHr));
-        const clampedDur = Math.max(0.5, Math.min(DAY_END_HR - clampedStart, durHr));
+      const evs = timed.map((item) => {
+        const { startHr, durMins, durHr, clampedStart, clampedDur, col, totalCols } = item;
         const top = topPad + (clampedStart - DAY_START_HR) * pxHr + 2;
         const h = Math.max(clampedDur * pxHr - 4, 24);
+        const overlapStyle = totalCols > 1
+          ? `;left:calc(3px + (100% - 6px) * ${col} / ${totalCols} + ${col > 0 ? 1 : 0}px);width:calc((100% - 6px) / ${totalCols} - ${(col > 0 ? 1 : 0) + (col < totalCols - 1 ? 1 : 0)}px)`
+          : '';
+
+        if (item.type === 'recurring') {
+          const ev = item.event;
+          const isLive = isToday && nowHr >= startHr && nowHr < startHr + durHr;
+          const isCompact = h < 28;
+          const range = `${fmtHour(startHr)}–${fmtHour(startHr + durHr)}`;
+          const tip = [ev.title, `${range} (${fmtDur(durMins)})`, formatRecurringMeta(ev), 'Weekly'].filter(Boolean).join(' — ');
+          const cls = [
+            'week-event',
+            'is-recurring',
+            isLive ? 'is-inprogress' : '',
+            isCompact ? 'is-compact' : '',
+            totalCols > 1 ? 'is-overlap' : '',
+          ].filter(Boolean).join(' ');
+          return `<button type="button" class="${cls}" style="top:${top}px;height:${h}px${overlapStyle}" data-week-rec-date="${iso}" title="${esc(tip)}"><strong>${esc(ev.title)}</strong><span>${range}</span></button>`;
+        }
+
+        const { task } = item;
         const isCompact = h < 30;
         const isLive = !task.completed && isToday && nowHr >= startHr && nowHr <= startHr + durHr;
         const effPrio = window.AbyssalTasks && window.AbyssalTasks.getEffectivePriority
@@ -481,8 +749,9 @@
           !task.completed && effPrio === 'very-high' ? 'is-very-high' : '',
           !task.completed && effPrio === 'high' ? 'is-high' : '',
           isCompact ? 'is-compact' : '',
+          totalCols > 1 ? 'is-overlap' : '',
         ].filter(Boolean).join(' ');
-        return `<button type="button" class="${cls}" style="top:${top}px;height:${h}px" data-tl-task="${esc(task.id)}"><strong>${task.completed ? '✓ ' : ''}${esc(task.title)}</strong><span>${fmtHour(startHr)} · ${fmtDur(durMins)}</span></button>`;
+        return `<button type="button" class="${cls}" style="top:${top}px;height:${h}px${overlapStyle}" data-tl-task="${esc(task.id)}"><strong>${task.completed ? '✓ ' : ''}${esc(task.title)}</strong><span>${fmtHour(startHr)} · ${fmtDur(durMins)}</span></button>`;
       }).join('');
       const nowLine = isToday && nowHr >= 7.5 && nowHr <= 23.5
         ? `<div class="week-now-line" style="top:${topPad + (Math.max(DAY_START_HR, Math.min(DAY_END_HR, nowHr)) - DAY_START_HR) * pxHr}px"></div>`
@@ -519,6 +788,7 @@
     const prevDraft = prevTitleEl ? prevTitleEl.value : '';
     const prevTime = state.prefillTime || (viewEl.querySelector('#calQuickTime')?.value || '');
     const prevDur = viewEl.querySelector('#calQuickDur')?.value || '60';
+    const prevRepeat = Boolean(viewEl.querySelector('#calQuickRepeat')?.checked);
     const monthName = new Date(state.calYear, state.calMonth, 1).toLocaleDateString([], { month: 'long', year: 'numeric' });
     const info = formatDayHeading(state.selectedDate);
     const isToday = state.selectedDate === todayISO();
@@ -550,7 +820,7 @@
               <span class="cal-section-date">${esc(`${info.day} ${info.mon}`)}</span>
             </div>
             <form class="cal-quick-form" id="calQuickForm" autocomplete="off">
-              <input type="text" id="calQuickTitle" class="field-input field-input--compact" placeholder="Task title..." maxlength="160" value="${esc(prevDraft)}" required />
+              <input type="text" id="calQuickTitle" class="field-input field-input--compact" placeholder="${prevRepeat ? 'Weekly event title...' : 'Task title...'}" maxlength="160" value="${esc(prevDraft)}" required />
               <div class="cal-quick-row">
                 <input type="hidden" id="calQuickTime" value="${esc(prevTime)}" />
                 <button type="button" class="field-input field-input--compact tp-trigger ${prevTime ? '' : 'is-empty'}" id="calQuickTimeBtn" data-tp-target="calQuickTime" aria-label="Start time">
@@ -570,10 +840,15 @@
                   <option value="180">3h</option>
                 </select>
               </div>
+              <label class="cal-quick-repeat">
+                <input type="checkbox" id="calQuickRepeat" ${prevRepeat ? 'checked' : ''} />
+                <span>Repeat weekly</span>
+              </label>
               <div class="cal-quick-bottom">
-                <span class="cal-auto-prio">
+                <span class="cal-auto-prio" id="calQuickAutoPrio" ${prevRepeat ? 'hidden' : ''}>
                   <span class="task-prio" data-priority="${esc(autoPrio)}"><span class="prio-dot" aria-hidden="true"></span>${esc(autoPrioLabel)}</span>
                 </span>
+                <span class="cal-quick-repeat-hint" id="calQuickRepeatHint" ${prevRepeat ? '' : 'hidden'}>Every ${esc(info.dow)} · Calendar only</span>
                 <button type="submit" class="cal-quick-btn">Add</button>
               </div>
             </form>
@@ -671,6 +946,11 @@
         if (window.AppRouter) window.AppRouter.switchView('calendar');
         return;
       }
+      const recCap = e.target.closest('[data-dc-recurring]');
+      if (recCap) {
+        if (window.AppRouter) window.AppRouter.switchView('calendar');
+        return;
+      }
       const cap = e.target.closest('[data-dc-task]');
       if (cap && window.AbyssalTasks) {
         window.AbyssalTasks.highlightTaskCard(cap.dataset.dcTask);
@@ -698,6 +978,14 @@
       const wPick = e.target.closest('[data-week-pick]');
       if (wPick) {
         state.selectedDate = wPick.dataset.weekPick;
+        state.calMode = 'day';
+        syncMonthToSelected();
+        renderAll({ autoScroll: true, smooth: false });
+        return;
+      }
+      const wRec = e.target.closest('[data-week-rec-date]');
+      if (wRec) {
+        state.selectedDate = wRec.dataset.weekRecDate;
         state.calMode = 'day';
         syncMonthToSelected();
         renderAll({ autoScroll: true, smooth: false });
@@ -739,10 +1027,16 @@
       }
       const place = e.target.closest('[data-unsched-place]');
       if (place && window.AbyssalTasks) {
-        const timed = timedTasksForDate(state.selectedDate);
+        const timed = combinedTimelineForDate(state.selectedDate);
         const slots = findFreeSlots(timed, 0.75);
         const targetHr = slots.length ? slots[0].start : 18.0;
         window.AbyssalTasks.scheduleTask(place.dataset.unschedPlace, state.selectedDate, fmtHour(targetHr));
+        return;
+      }
+      const rm = e.target.closest('[data-tl-remove-rec]');
+      if (rm && window.AbyssalRecurring) {
+        e.stopPropagation();
+        window.AbyssalRecurring.removeEvent(rm.dataset.tlRemoveRec);
         return;
       }
       const un = e.target.closest('[data-tl-unsched]');
@@ -763,14 +1057,55 @@
       }
     });
 
+    viewEl.addEventListener('change', (e) => {
+      if (e.target.id !== 'calQuickRepeat') return;
+      const isWeekly = Boolean(e.target.checked);
+      const prioEl = viewEl.querySelector('#calQuickAutoPrio');
+      const hintEl = viewEl.querySelector('#calQuickRepeatHint');
+      const titleEl = viewEl.querySelector('#calQuickTitle');
+      if (prioEl) prioEl.hidden = isWeekly;
+      if (hintEl) hintEl.hidden = !isWeekly;
+      if (titleEl) titleEl.placeholder = isWeekly ? 'Weekly event title...' : 'Task title...';
+    });
+
     viewEl.addEventListener('submit', (e) => {
       if (e.target.id !== 'calQuickForm') return;
       e.preventDefault();
       const title = (viewEl.querySelector('#calQuickTitle')?.value || '').trim();
       const time = viewEl.querySelector('#calQuickTime')?.value || '';
       const dur = Number(viewEl.querySelector('#calQuickDur')?.value) || 60;
+      const isWeekly = Boolean(viewEl.querySelector('#calQuickRepeat')?.checked);
+      if (!title) return;
+
+      if (isWeekly) {
+        if (!time) {
+          if (window.showToast) window.showToast('Select a start time for weekly events');
+          const timeBtn = viewEl.querySelector('#calQuickTimeBtn');
+          if (timeBtn) timeBtn.focus();
+          return;
+        }
+        if (window.AbyssalRecurring && window.AbyssalRecurring.addEvent) {
+          const weekday = parseISO(state.selectedDate).getDay();
+          const created = window.AbyssalRecurring.addEvent({
+            title,
+            weekday,
+            startTime: time,
+            durationMins: dur,
+            kind: 'recurring',
+          });
+          if (created) {
+            const titleEl = viewEl.querySelector('#calQuickTitle');
+            if (titleEl) {
+              titleEl.value = '';
+              titleEl.focus();
+            }
+          }
+        }
+        return;
+      }
+
       const prio = (window.AbyssalTasks && window.AbyssalTasks.computeCalendarPriority && window.AbyssalTasks.computeCalendarPriority(state.selectedDate)) || 'medium';
-      if (!title || !window.AbyssalTasks) return;
+      if (!window.AbyssalTasks) return;
       window.AbyssalTasks.addTaskFromCalendar({
         title,
         dueDate: state.selectedDate,
@@ -851,6 +1186,12 @@
   if (window.AbyssalTasks && window.AbyssalTasks.subscribe) {
     window.AbyssalTasks.subscribe((_tasks, meta) => {
       renderAll(meta && meta.periodic ? { periodic: true } : undefined);
+    });
+  }
+
+  if (window.AbyssalRecurring && window.AbyssalRecurring.subscribe) {
+    window.AbyssalRecurring.subscribe(() => {
+      renderAll();
     });
   }
 

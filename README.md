@@ -46,3 +46,5 @@ Push a version tag (for example `v1.0.0`) to trigger GitHub Actions (`.github/wo
 
 - **Three.js** — bundled locally in `vendor/three.min.js` (MIT license in `vendor/THREE-LICENSE.txt`).
 - **Humpback whale photograph** — Public Domain, NOAA Office of National Marine Sanctuaries via Wikimedia Commons (`File:Humpback_Whale_Underwater_(37209287981).jpg`).
+- **Moon jellyfish photograph (*Aurelia aurita*)** — Luc Viatour via Wikimedia Commons (`File:Aurelia aurita (Cnidaria) Luc Viatour.jpg`, CC BY-SA 3.0).
+- **Atlantic underwater sunbeams photograph** — Olivier Dugornay / Ifremer via Wikimedia Commons (`File:Rayons du soleil dans l'océan Atlantique (Ifremer 00555-66736 - 44436).jpg`, CC BY 4.0).

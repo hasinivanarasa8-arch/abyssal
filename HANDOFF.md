@@ -11,26 +11,35 @@ Abyssal is a zero-framework vanilla HTML/CSS/JS frontend with a local Three.js W
 ```text
 abyssal/
 ├── index.html                  # Semantic 4-view shell + overlays + explicit script load order
+├── Start-Abyssal-Local.bat     # Local Windows launcher delegating to scripts/launch-abyssal-app.vbs
 ├── css/abyssal.css             # Complete minimalist deep-ocean design system & layout rules
 ├── vendor/
 │   ├── three.min.js            # Pinned local Three.js runtime (no CDN dependency)
 │   └── THREE-LICENSE.txt
 ├── js/
-│   ├── jellyfish-3d.js         # Procedural 3D jellyfish builder (window.AbyssalJellyfish)
 │   ├── whale-3d.js             # Procedural 3D whale pair builder (window.AbyssalWhales)
-│   ├── jellyfish-reference-texture.js  # Embedded WebP data URI (window.AbyssalJellyfishReference)
 │   ├── whale-reference-texture.js      # Embedded WebP data URI (window.AbyssalWhaleReference)
-│   ├── coral-reef-texture.js           # Embedded data URI (window.AbyssalCoralReef)
+│   ├── ocean-sunbeams-texture.js       # Embedded WebP data URI (window.AbyssalOceanSunbeams)
 │   ├── abyssal-scene.js        # Primary Three.js WebGL scene controller
 │   ├── updater.js              # Tauri v2 silent GitHub Release updater prompt
 │   ├── ocean.js                # 2D canvas fallback when WebGL (window.Abyssal3D) is unavailable
 │   ├── timepicker.js           # Shared custom time popover
 │   ├── tasks.js                # Tasks store (localStorage: abyssal_tasks_v1) & view
 │   ├── timer.js                # Focus timer, stopwatch, Web Audio chime, header live chip
-│   ├── speed.js                # Cloudflare/httpbin latency, jitter, download & upload test
-│   ├── calendar.js             # Month/Day calendar + Day Current strip synced with tasks
-│   └── app.js                  # Hash router, macOS Tauri chrome class, hotkeys, toasts
-├── scripts/prepare-dist.mjs    # Explicit allowlist copier into dist/ (fails if any asset missing)
+│   ├── speed.js                # 4-tier proxy-resilient engine (Cloudflare preflight-free upload -> M-Lab NDT7 WebSocket -> CacheFly CDN -> jsDelivr CDN + graceful upload fallback)
+│   ├── recurring.js            # Weekly recurring calendar-only events store (localStorage: abyssal_recurring_v1 & abyssal_recurring_seed_v1; seeded with 16 Semester II weekly classes, strictly separate from tasks)
+│   ├── calendar.js             # Month/Day calendar + Day Current strip synced with tasks and recurring events
+│   ├── spotify.js              # Automatic zero-login Windows SMTC media/Spotify player via /api/media/* (works on 127.0.0.1:4173, file://, and Tauri), built-in native Playlists & paste-link drawer (play_uri + /api/media/oembed), optional Spotify PKCE Web API, and silent calendar inbox sync strictly on 127.0.0.1:4173
+│   ├── app.js                  # Hash router, macOS Tauri chrome class, hotkeys, toasts
+│   └── campus-net.js           # Subtle Speed-page emblem & modal reaching http://127.0.0.1:4173 from file:// or Tauri (read/connect only; credential edits stay strictly on local server/Tauri origins)
+├── scripts/
+│   ├── prepare-dist.mjs        # Explicit allowlist copier into dist/ (20 runtime files; fails if any asset missing)
+│   ├── local-server.mjs        # Local HTTP bridge for /api/inbox, /api/campus-net/*, and /api/media/* (incl. /api/media/oembed); safe file:// and Tauri CORS on /api/media/* and /api/campus-net/{status,connect} while /api/campus-net/{config,clear-credentials} and /api/inbox* stay strictly locked to local server/Tauri origins
+│   ├── campus-net.mjs          # DPAPI-encrypted Wi-Fi proactive auto-join + captive-portal auto-login daemon
+│   ├── media-bridge.mjs        # Persistent Windows WinRT SMTC + Core Audio bridge for automatic Spotify playback/volume control
+│   ├── media-worker.ps1        # PowerShell WinRT SMTC + Core Audio worker spawned by media-bridge.mjs
+│   ├── start-campus-daemon.vbs # Silent Windows logon startup launcher for local-server.mjs
+│   └── launch-abyssal-app.vbs  # Silent Windows launcher starting local bridge & Brave/Chrome app window
 └── src-tauri/
     ├── tauri.conf.json         # Tauri v2 window, macOS overlay titlebar, CSP, updater endpoints
     ├── Cargo.toml              # Rust dependencies (tauri v2, updater, process) & release profile
@@ -44,33 +53,45 @@ abyssal/
 | Load order | File | Global / Contract |
 | --- | --- | --- |
 | 1 | `vendor/three.min.js` | `window.THREE` |
-| 2–3 | `js/jellyfish-3d.js`, `js/whale-3d.js` | `window.AbyssalJellyfish.create(THREE, opts)`, `window.AbyssalWhales.createPair(THREE)` |
-| 4–6 | `js/*-texture.js` | `window.AbyssalJellyfishReference`, `window.AbyssalWhaleReference` (+ `AbyssalWhaleReferenceMeta`), `window.AbyssalCoralReef` |
-| 7 | `js/abyssal-scene.js` | `window.Abyssal3D = { active, setView(view) }`, sets `window.OceanFX = api` when WebGL initializes |
-| 8 | `js/updater.js` | Uses `window.__TAURI__.updater` & `window.__TAURI__.process` (no-op in browser) |
-| 9 | `js/ocean.js` | Bails out immediately if `window.Abyssal3D?.active`; otherwise provides fallback `window.OceanFX = { setView(view, immediate) }` |
-| 10 | `js/timepicker.js` | `window.AbyssalTimePicker = { sync, setValue, close, isOpen }` |
-| 11 | `js/tasks.js` | `window.AbyssalTasks = { getTasks, formatDateISO, computeCalendarPriority, getEffectivePriority, PRIO_LABELS, toggleTask, openEdit, scheduleTask, unscheduleTask, addTaskFromCalendar, highlightTaskCard, subscribe }` |
-| 12 | `js/timer.js` | `window.TimerModule = { syncVisibility }` |
-| 13 | `js/speed.js` | `window.SpeedChecker = { onViewEnter, stopTest }` |
-| 14 | `js/calendar.js` | Subscribes to `window.AbyssalTasks`; exports `window.AbyssalCalendar = { onViewEnter, setDate, renderAll }` |
-| 15 | `js/app.js` | Exports `window.showToast(msg)` and `window.AppRouter = { switchView }`; adds `html.is-macos-tauri` when macOS + Tauri detected; initializes route from `location.hash` |
+| 2 | `js/whale-3d.js` | `window.AbyssalWhales.createPair(THREE)` |
+| 3–4 | `js/*-texture.js` | `window.AbyssalWhaleReference` (+ `AbyssalWhaleReferenceMeta`), `window.AbyssalOceanSunbeams` (`whale-reference-texture.js`, `ocean-sunbeams-texture.js`; inline `<script>` immediately binds `#oceanSunbeams`) |
+| 5 | `js/abyssal-scene.js` | `window.Abyssal3D = { active, setView(view) }`, sets `window.OceanFX = api` when WebGL initializes |
+| 6 | `js/updater.js` | Uses `window.__TAURI__.updater` & `window.__TAURI__.process` (no-op in browser) |
+| 7 | `js/ocean.js` | Bails out immediately if `window.Abyssal3D?.active`; otherwise provides fallback `window.OceanFX = { setView(view, immediate) }` |
+| 8 | `js/timepicker.js` | `window.AbyssalTimePicker = { sync, setValue, close, isOpen }` |
+| 9 | `js/tasks.js` | `window.AbyssalTasks = { getTasks, formatDateISO, computeCalendarPriority, getEffectivePriority, PRIO_LABELS, toggleTask, openEdit, scheduleTask, unscheduleTask, addTaskFromCalendar, highlightTaskCard, subscribe }` |
+| 10 | `js/timer.js` | `window.TimerModule = { syncVisibility }` |
+| 11 | `js/speed.js` | `window.SpeedChecker = { onViewEnter, stopTest }` |
+| 12 | `js/recurring.js` | `window.AbyssalRecurring = { WEEKDAY_LABELS, getEvents, getEventsForWeekday, getEventsForDate, getEventById, addEvent, removeEvent, resetDefaults, subscribe }` (calendar-only weekly recurring events stored in `abyssal_recurring_v1` / `abyssal_recurring_seed_v1`, seeded with 16 Semester II weekly classes, strictly separate from `window.AbyssalTasks` / `abyssal_tasks_v1`) |
+| 13 | `js/calendar.js` | Subscribes to `window.AbyssalTasks` and `window.AbyssalRecurring`; exports `window.AbyssalCalendar = { onViewEnter, setDate, renderAll }` |
+| 14 | `js/spotify.js` | `window.AbyssalSpotify = { onViewChange(view) }` (before `js/app.js`; automatic zero-login Windows SMTC media/Spotify player via `/api/media/*` on `127.0.0.1:4173`, `file://`, and Tauri, with built-in native Playlists & paste-link drawer using `play_uri` + `/api/media/oembed`, optional Spotify PKCE Web API, and silent `/api/inbox` sync strictly on `127.0.0.1:4173`) |
+| 15 | `js/app.js` | Exports `window.showToast(msg)` and `window.AppRouter = { switchView }`; adds `html.is-macos-tauri` when macOS + Tauri detected; closes `AbyssalCampusNet` modal and notifies `AbyssalSpotify` on view switch; initializes route from `location.hash` |
+| 16 | `js/campus-net.js` | `window.AbyssalCampusNet = { closeModal, refresh }` (after `js/app.js`; Speed-page emblem & modal reaching `http://127.0.0.1:4173` from `file://` or Tauri for read/connect only, with credential edits strictly on `127.0.0.1:4173`) |
 
-> **Important:** Any new runtime asset added to `index.html` **must** also be added to the explicit `files` array in `scripts/prepare-dist.mjs`, or Tauri builds (`dist/`) will omit it.
+> **Important:** Any new runtime asset added to `index.html` **must** also be added to the explicit `files` array in `scripts/prepare-dist.mjs` (currently 20 runtime files), or Tauri builds (`dist/`) will omit it.
 
 ### 3D Scene & Performance Contracts (`js/abyssal-scene.js`)
 
-- **Dynamic Tasks Clearance (`--tasks-max-w`):** On wide viewports (`width >= 1120`), `resize()` anchors the hero jellyfish cleanly inside the right margin and sets `--tasks-max-w` (`720px`–`1120px`) on `document.documentElement` so `#view-tasks` expands right up to the jellyfish without overlapping it. On narrow viewports (`< 1120`), `--tasks-max-w` is removed.
+- **Snell's Window & Vortex Tasks Backdrop (3 GPU Draw Calls, 100% GPU-Animated):**
+  - Full-viewport clip-space Snell's window & rippling ocean-surface shader (`vortexBackdropMesh`) with sculpted perspective wave swells, analytical ridge normals, liquid wave-refraction dappling + LOD-blurred shimmer (replacing sharp Voronoi honeycomb lines), multi-harmonic radial crepuscular god-rays, midnight-pelagic Abyssal palette calibrated for `#E8F1F8` text legibility, and screen-space dither.
+  - 620-fish single-`InstancedMesh` true 3D laterally-compressed Bigeye Trevally / Jack school (`vortexFishSchool`, built via `buildJackFishGeometry()`: 87 verts, 131 tris, outward unit normals, vertical deeply-forked crescent tail, compact dorsal/anal fins, tucked lower-flank pectorals) sorted back-to-front by `depthZ` in organic micro-pods, with centripetal wide-angle dome banking (`-radOut * sin(bankAngle)`), carangiform lateral tail undulation, backlit rim translucency, and Beer-Lambert depth-scatter shading, swimming strictly clockwise in camera-aligned `vortexFishGroup`.
+  - 110-point GPU sunlit marine snow (`vortexSnowPoints`) with delicate pinpoint falloff and slow clockwise eddy drift.
+  - Matching Canvas2D fallback in `js/ocean.js` (soft overlapping radial wave bands, 12 feathered ripple arcs, 14 radial rays, and 200 oblique 3/4 trevally/jack silhouettes in 26 micro-pods sorted ascending by `depth` with multi-depth blue-scatter shading).
+- **Pelagic Bathymetry & Overhead Skylight Calendar Backdrop (1 Static GPU Draw Call, 0 fps Idle):**
+  - Full-viewport clip-space shader (`calendarBackdropMesh` inside `calendarLayer`, zero `uTime`, `isStaticView('calendar') === true`) rendering a *Morning → Afternoon → Evening* pelagic depth gradient (`#041124` → `#020814` → `#01050c`), soft overhead skylight over the timeline column, faint lower-right horizon lift, quiet left-rail deepening, isotropic 1px analytically anti-aliased bathymetric contours (zero `fwidth`/`dFdx`/`dFdy`, exact phase-aligned minor/major promotion every 4th contour), and matte micro-grain + anti-banding dither. `stars` are hidden on `calendar`, and `#oceanCalendarTurtle` / `js/calendar-turtle-texture.js` are removed from `index.html` and `dist/`.
+  - Matching static Canvas2D fallback (`drawCalendarBathymetry` in `js/ocean.js`) with 12 monotonic non-crossing Bézier contours, smooth end-fades, and zero sunbeams/particles on `calendar`.
+- **Centered Tasks Layout:** `.view--tasks` is centered at `max-width: 1140px; margin: 0 auto; padding: calc(var(--top-bar-h) + 22px) clamp(24px, 5vw, 56px) 64px` (balanced open ocean margins on both sides, reverting to `max-width: none` on `<= 600px`), with `.toolbar-search` at `185px` (`230px` focused) and a balanced vertical/radial readability scrim (`body[data-view="tasks"] .ocean-vignette`).
 - **Battery & Thermal Hygiene:**
-  - `renderer` uses `powerPreference: 'low-power'` and caps DPR at `MAX_PIXEL_RATIO = 2`.
+  - `renderer` uses `powerPreference: 'low-power'` and caps DPR at `2` (`MAX_PIXEL_RATIO = 2`) across all views for crisp 4K/HiDPI fidelity.
+  - Caps rendering at **30 fps max** on `tasks`.
   - `document` `visibilitychange` listener stops the `requestAnimationFrame` loop whenever `document.hidden` is true, and resumes only when visible.
-  - Switching to the `speed` or `calendar` view halts continuous animation (rendering one static frame) so WebGL work never burns idle GPU or competes with network measurements.
+  - Switching to the `speed` or `calendar` view—or viewing `tasks` under `prefers-reduced-motion: reduce`—halts continuous animation (rendering one static frame) so WebGL work never burns idle GPU or competes with network measurements.
   - Respects `prefers-reduced-motion: reduce` and handles both `webglcontextlost` and `webglcontextrestored` gracefully.
 
 ### Tauri v2 Shell & Security (`src-tauri/tauri.conf.json`)
 
 - **macOS Native Chrome:** Configured with `"titleBarStyle": "Overlay"` and `"hiddenTitle": true`. `js/app.js` adds `html.is-macos-tauri`, which `css/abyssal.css` uses to add left padding on `.top-bar` (`data-tauri-drag-region`) for macOS traffic-light buttons.
-- **Strict CSP:** Only `'self'` scripts/assets, Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`), and speed-test endpoints (`https://speed.cloudflare.com`, `https://httpbin.org`) are permitted. Update the CSP intentionally if adding any new network endpoint.
+- **Strict CSP:** Only `'self'` scripts/assets, Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`), Spotify artwork in `img-src` (`https://*.scdn.co`, `https://*.spotifycdn.com`), and `connect-src` for the local bridge (`http://127.0.0.1:4173`) plus the 6 speed-test endpoints (`https://speed.cloudflare.com`, `https://locate.measurementlab.net`, `wss://*.measurement-lab.org`, `https://cachefly.cachefly.net`, `https://cdn.jsdelivr.net`, `https://httpbin.org`) are permitted. Update the CSP intentionally if adding any new network endpoint.
 - **Build & Updater:** `beforeBuildCommand` runs `npm run build` (`frontendDist: "../dist"`). Release builds use `lto = true`, `opt-level = "s"`, `strip = true`, and signed updater artifacts (`tauri-plugin-updater` + `tauri-plugin-process`).
 
 ---
@@ -95,7 +116,7 @@ Abyssal follows **Quiet Oceanographic Minimalism**—crisp pelagic typography an
 
 ### Anti-Bloat Rules
 
-- **Keep the ocean unobstructed:** Let the 3D jellyfish, whales, and pelagic backdrop breathe—never bury views under opaque slabs.
+- **Keep the ocean unobstructed:** Let the surface caustics, distant fish school, whales, and pelagic backdrop breathe—never bury views under opaque slabs.
 - **No stacked glassmorphism cards:** Reserve `backdrop-filter` strictly for transient floating chrome (modals, time popover, toasts, subtle chips)—never wrap whole task lists, sections, or nested cards in heavy frosted boxes.
 - **No rotated stack-plates or gimmicky chrome:** Avoid tilted decorative backgrounds, multi-layered card frames, or faux-3D CSS shadows.
 - **No ALL-CAPS eyebrow spam:** Keep labels calm, sentence-case, and sparse; omit redundant kickers and chrome badges.
@@ -151,8 +172,8 @@ Trigger automatically before committing substantive code, merging to `main`, or 
 Run these before every wave checkpoint and pre-merge audit:
 
 ```bash
-# 1. Syntax-check every modular JS file
-node --check js/*.js
+# 1. Syntax-check all JS and MJS scripts (PowerShell 5.1: loop Get-ChildItem files instead of *)
+node --check js/*.js scripts/*.mjs
 
 # 2. Verify explicit dist/ asset manifest & bundle size
 npm run build

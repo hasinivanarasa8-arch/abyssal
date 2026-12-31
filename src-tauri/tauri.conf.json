@@ -22,7 +22,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://speed.cloudflare.com https://httpbin.org; object-src 'none'; base-uri 'self'"
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.scdn.co https://*.spotifycdn.com; connect-src 'self' http://127.0.0.1:4173 https://speed.cloudflare.com https://locate.measurementlab.net wss://*.measurement-lab.org https://cachefly.cachefly.net https://cdn.jsdelivr.net https://httpbin.org; object-src 'none'; base-uri 'self'"
     }
   },
   "plugins": {

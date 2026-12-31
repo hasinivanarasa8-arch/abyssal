@@ -16,11 +16,9 @@ const files = [
   'css/abyssal.css',
   'vendor/three.min.js',
   'vendor/THREE-LICENSE.txt',
-  'js/jellyfish-3d.js',
   'js/whale-3d.js',
-  'js/jellyfish-reference-texture.js',
   'js/whale-reference-texture.js',
-  'js/coral-reef-texture.js',
+  'js/ocean-sunbeams-texture.js',
   'js/abyssal-scene.js',
   'js/updater.js',
   'js/ocean.js',
@@ -28,8 +26,11 @@ const files = [
   'js/tasks.js',
   'js/timer.js',
   'js/speed.js',
+  'js/recurring.js',
   'js/calendar.js',
+  'js/spotify.js',
   'js/app.js',
+  'js/campus-net.js',
 ];
 
 let totalBytes = 0;
