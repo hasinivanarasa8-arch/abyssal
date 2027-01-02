@@ -31,23 +31,27 @@
   let motionScale = prefersReducedMotion ? 0.12 : 1;
   let rafId = null;
 
-  function isStaticView(view) {
-    return view === 'speed' || view === 'calendar' || (view === 'tasks' && prefersReducedMotion);
+  function isContinuousView(view) {
+    return view === 'timer' || (view === 'tasks' && !prefersReducedMotion);
+  }
+
+  function shouldRunLoop() {
+    return !document.hidden && isContinuousView(activeView);
   }
 
   // View crossfade opacities
   const layerAlpha = {
     tasks: activeView === 'tasks' ? 1 : 0,
     calendar: activeView === 'calendar' ? 1 : 0,
+    attendance: activeView === 'attendance' ? 1 : 0,
     timer: activeView === 'timer' ? 1 : 0,
-    speed: activeView === 'speed' ? 1 : 0,
   };
 
   function snapLayerAlpha(view) {
     layerAlpha.tasks = view === 'tasks' ? 1 : 0;
     layerAlpha.calendar = view === 'calendar' ? 1 : 0;
+    layerAlpha.attendance = view === 'attendance' ? 1 : 0;
     layerAlpha.timer = view === 'timer' ? 1 : 0;
-    layerAlpha.speed = view === 'speed' ? 1 : 0;
   }
 
   function resize() {
@@ -90,189 +94,214 @@
     alpha: 0.34 + snowRand() * 0.34,
   }));
 
-  // 14 deterministic radial crepuscular light shafts radiating from Snell's window
-  const rayRand = createSeededRng(0x3a91e7b5);
-  const snellRays = Array.from({ length: 14 }, (_, i) => ({
-    angle: (i / 14) * Math.PI * 2 + (rayRand() - 0.5) * 0.24,
-    halfWidth: 0.036 + rayRand() * 0.044,
-    length: 0.62 + rayRand() * 0.36,
-    rotSpeed: 0.022 + rayRand() * 0.018,
-    shimmerPhase: rayRand() * Math.PI * 2,
-    shimmerSpeed: 0.28 + rayRand() * 0.26,
-    alpha: 0.08 + rayRand() * 0.08,
-  }));
-
-  // Soft overlapping radial refraction wave bands for the Snell's window outer water
-  const snellWaveBands = [
-    { rInner: 0.42, rOuter: 0.88, aspectX: 1.08, aspectY: 0.96, tilt: 0.18, rotSpeed: 0.012, driftAmp: 0.022, driftFreq: 0.19, driftPhase: 0.4, color: '112, 194, 226', alpha: 0.044 },
-    { rInner: 0.56, rOuter: 1.14, aspectX: 1.15, aspectY: 0.92, tilt: -0.24, rotSpeed: -0.010, driftAmp: 0.026, driftFreq: 0.16, driftPhase: 1.9, color: '72, 162, 206', alpha: 0.044 },
-    { rInner: 0.78, rOuter: 1.44, aspectX: 1.20, aspectY: 0.98, tilt: 0.35, rotSpeed: 0.008, driftAmp: 0.030, driftFreq: 0.14, driftPhase: 3.1, color: '37, 119, 168', alpha: 0.050 },
-    { rInner: 1.02, rOuter: 1.80, aspectX: 1.26, aspectY: 1.04, tilt: -0.42, rotSpeed: -0.007, driftAmp: 0.032, driftFreq: 0.12, driftPhase: 4.5, color: '28, 102, 152', alpha: 0.046 },
-    { rInner: 1.32, rOuter: 2.20, aspectX: 1.32, aspectY: 1.08, tilt: 0.12, rotSpeed: 0.006, driftAmp: 0.028, driftFreq: 0.11, driftPhase: 5.4, color: '18, 76, 122', alpha: 0.042 },
-    { rInner: 1.62, rOuter: 2.64, aspectX: 1.38, aspectY: 1.12, tilt: -0.16, rotSpeed: -0.005, driftAmp: 0.024, driftFreq: 0.09, driftPhase: 2.3, color: '12, 58, 100', alpha: 0.036 },
+  // Pure Minimal Abyssal Sea Sparkle data for the `tasks` view
+  const sparkleSwells = [
+    { yFrac: 0.15, amp: 10, freq: 2.2, speed: 0.14, dir: 1, phase: 0.4, width: 1.35, alphaMul: 0.84 },
+    { yFrac: 0.30, amp: 13, freq: 2.7, speed: 0.12, dir: -1, phase: 1.8, width: 1.65, alphaMul: 1.0 },
+    { yFrac: 0.46, amp: 11, freq: 2.4, speed: 0.10, dir: 1, phase: 3.1, width: 1.45, alphaMul: 0.90 },
+    { yFrac: 0.61, amp: 14, freq: 2.9, speed: 0.13, dir: -1, phase: 4.5, width: 1.75, alphaMul: 1.0 },
+    { yFrac: 0.76, amp: 12, freq: 2.5, speed: 0.11, dir: 1, phase: 5.4, width: 1.50, alphaMul: 0.88 },
+    { yFrac: 0.89, amp: 9, freq: 3.1, speed: 0.09, dir: -1, phase: 2.3, width: 1.25, alphaMul: 0.76 },
   ];
 
-  // 12 deterministic feathered rippling arc highlights replacing thin wireframe rings
-  const rippleArcRand = createSeededRng(0x2e85c4f1);
-  const snellRippleArcs = Array.from({ length: 12 }, (_, i) => {
-    const ringTier = i / 11;
+  // Deterministic ambient bioluminescent stipple grains (~110 fine pecks + ~45 slanted rice-grain nicks)
+  const peckRand = createSeededRng(0x4b7e29a1);
+  const sparklePecks = Array.from({ length: 110 }, () => ({
+    x: peckRand(),
+    y: peckRand(),
+    vx: (peckRand() - 0.5) * 0.0046,
+    vy: -0.0014 - peckRand() * 0.0032,
+    swirlAmp: 0.003 + peckRand() * 0.006,
+    swirlFreq: 0.14 + peckRand() * 0.22,
+    twinkleFreq: 0.42 + peckRand() * 0.78,
+    phase: peckRand() * Math.PI * 2,
+    cloudOffset: peckRand() * Math.PI * 2,
+    r: 0.65 + peckRand() * 0.90,
+    alpha: 0.20 + peckRand() * 0.38,
+  }));
+
+  const nickRand = createSeededRng(0x8d3f61c7);
+  const sparkleNicks = Array.from({ length: 45 }, () => {
+    const angle = -0.46 + (nickRand() - 0.5) * 0.34;
+    const halfLen = 1.7 + nickRand() * 2.1;
     return {
-      radiusMul: 0.72 + ringTier * 1.28 + (rippleArcRand() - 0.5) * 0.10,
-      startAngle: (i / 12) * Math.PI * 2 + (rippleArcRand() - 0.5) * 0.45,
-      span: 0.64 + rippleArcRand() * 0.58,
-      rotSpeed: (i % 2 === 0 ? 1 : -1) * (0.014 + rippleArcRand() * 0.016),
-      wobbleFreqA: 4 + (i % 3),
-      wobbleFreqB: 7 + (i % 2) * 2,
-      wobbleAmp: 0.010 + ringTier * 0.008 + rippleArcRand() * 0.005,
-      wobbleSpeed: 0.30 + rippleArcRand() * 0.22,
-      phase: rippleArcRand() * Math.PI * 2,
-      shimmerSpeed: 0.24 + rippleArcRand() * 0.20,
-      widthMul: 1 + ringTier * 0.42,
-      alpha: 0.040 + (1 - Math.abs(ringTier - 0.32)) * 0.024,
-      isInner: ringTier < 0.46,
+      x: nickRand(),
+      y: nickRand(),
+      vx: (nickRand() - 0.5) * 0.0042,
+      vy: -0.0012 - nickRand() * 0.0028,
+      swirlAmp: 0.003 + nickRand() * 0.005,
+      swirlFreq: 0.12 + nickRand() * 0.18,
+      twinkleFreq: 0.36 + nickRand() * 0.64,
+      phase: nickRand() * Math.PI * 2,
+      cloudOffset: nickRand() * Math.PI * 2,
+      dx: Math.cos(angle) * halfLen,
+      dy: Math.sin(angle) * halfLen,
+      lineWidth: 0.75 + nickRand() * 0.5,
+      alpha: 0.18 + nickRand() * 0.32,
     };
   });
 
-  // 200 deterministic trevally/jack silhouettes orbiting clockwise in organic micro-pods
-  // within a tight cohesive doughnut ring (r ∈ [0.27, 0.72]), leaving outer corners calm.
-  const vortexRand = createSeededRng(0x6c4d91a3);
-  const vortexFish = [];
+  // Interactive cursor wake ring-buffer (~48 stipple grains) & click ripple rings (up to 4)
+  const wakeRand = createSeededRng(0x9c21f5e3);
+  const WAKE_CAPACITY = 48;
+  const wakeGrains = Array.from({ length: WAKE_CAPACITY }, () => ({
+    active: false,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    age: 0,
+    life: 2.4,
+    r: 1.0,
+    isNick: false,
+    dx: 0,
+    dy: 0,
+    lineWidth: 0.9,
+    alpha: 0.4,
+  }));
+  let wakeCursor = 0;
 
-  function lerpChannel(a, b, u) {
-    return Math.round(a + (b - a) * u);
+  const RIPPLE_CAPACITY = 4;
+  const clickRipples = Array.from({ length: RIPPLE_CAPACITY }, () => ({
+    active: false,
+    x: 0,
+    y: 0,
+    age: 0,
+    life: 1.85,
+    maxR: 72,
+  }));
+  let rippleCursor = 0;
+
+  let lastPointerX = null;
+  let lastPointerY = null;
+
+  function wrap01(v) {
+    const m = v % 1;
+    return m < 0 ? m + 1 : m;
   }
 
-  function makeFishDepthColors(depth) {
-    const d = Math.max(0, Math.min(1, depth));
-    let r;
-    let g;
-    let b;
-    if (d <= 0.5) {
-      const u = d / 0.5;
-      r = lerpChannel(22, 13, u);
-      g = lerpChannel(62, 39, u);
-      b = lerpChannel(98, 68, u);
-    } else {
-      const u = (d - 0.5) / 0.5;
-      r = lerpChannel(13, 8, u);
-      g = lerpChannel(39, 24, u);
-      b = lerpChannel(68, 46, u);
+  function getColumnHush(px) {
+    const colWidth = Math.min(Math.max(0, width - 48), 1080);
+    const halfCol = colWidth * 0.5;
+    const distFromCenter = Math.abs(px - width * 0.5);
+    const innerEdge = halfCol * 0.82;
+    const outerEdge = halfCol + Math.max(48, width * 0.06);
+    const span = Math.max(1, outerEdge - innerEdge);
+    const u = Math.max(0, Math.min(1, (distFromCenter - innerEdge) / span));
+    const margin = u * u * (3 - 2 * u);
+    return 0.35 + 0.65 * margin;
+  }
+
+  function clearSeaSparkleInteractions() {
+    for (let i = 0; i < WAKE_CAPACITY; i++) wakeGrains[i].active = false;
+    for (let i = 0; i < RIPPLE_CAPACITY; i++) clickRipples[i].active = false;
+    lastPointerX = null;
+    lastPointerY = null;
+  }
+
+  function spawnWakeGrain(x, y, vx, vy, isNick) {
+    const slot = wakeGrains[wakeCursor];
+    wakeCursor = (wakeCursor + 1) % WAKE_CAPACITY;
+    slot.active = true;
+    slot.x = x;
+    slot.y = y;
+    slot.vx = vx;
+    slot.vy = vy;
+    slot.age = 0;
+    slot.life = 2.0 + wakeRand() * 0.8;
+    slot.r = 0.75 + wakeRand() * 0.95;
+    slot.isNick = isNick;
+    if (isNick) {
+      const angle = -0.45 + (wakeRand() - 0.5) * 0.45;
+      const halfLen = 1.9 + wakeRand() * 2.0;
+      slot.dx = Math.cos(angle) * halfLen;
+      slot.dy = Math.sin(angle) * halfLen;
+      slot.lineWidth = 0.8 + wakeRand() * 0.45;
     }
-    const finR = Math.max(5, r - 3);
-    const finG = Math.max(16, g - 5);
-    const finB = Math.max(32, b - 7);
-    return {
-      fillRgb: `${r}, ${g}, ${b}`,
-      finRgb: `${finR}, ${finG}, ${finB}`,
-    };
+    slot.alpha = 0.28 + wakeRand() * 0.30;
   }
 
-  function pushVortexFish(spec) {
-    const baseRadius = Math.max(0.278, Math.min(0.698, spec.baseRadius));
-    const depth = Math.max(0, Math.min(1, spec.depth));
-    const colors = makeFishDepthColors(depth);
-    vortexFish.push({
-      baseAngle: spec.baseAngle,
-      baseRadius,
-      omega: Math.max(0.048, spec.omega),
-      scale: spec.scale,
-      aspect: spec.aspect,
-      phase: vortexRand() * Math.PI * 2,
-      swayFreq: spec.swayFreq,
-      depth,
-      fillRgb: colors.fillRgb,
-      finRgb: colors.finRgb,
-      alpha: spec.alpha,
-    });
+  function spawnClickRipple(x, y) {
+    const rp = clickRipples[rippleCursor];
+    rippleCursor = (rippleCursor + 1) % RIPPLE_CAPACITY;
+    rp.active = true;
+    rp.x = x;
+    rp.y = y;
+    rp.age = 0;
+    rp.life = 1.75 + wakeRand() * 0.3;
+    rp.maxR = 64 + wakeRand() * 26;
   }
 
-  // 14 inner scout fish near the Snell's window perimeter
-  for (let i = 0; i < 14; i++) {
-    const baseRadius = 0.282 + vortexRand() * 0.068;
-    const depth = 0.18 + vortexRand() * 0.72;
-    pushVortexFish({
-      baseAngle: (i / 14) * Math.PI * 2 + (vortexRand() - 0.5) * 0.36,
-      baseRadius,
-      omega: 0.086 + vortexRand() * 0.018,
-      scale: (0.64 + depth * 0.28 + vortexRand() * 0.14) * 0.80,
-      aspect: 0.90 + vortexRand() * 0.22,
-      swayFreq: 1.75 + vortexRand() * 0.65,
-      depth,
-      alpha: 0.44 + depth * 0.32 + vortexRand() * 0.08,
-    });
-  }
+  function handlePointerMove(event) {
+    if (activeView !== 'tasks' || prefersReducedMotion || document.hidden) {
+      return;
+    }
+    const x = event.clientX;
+    const y = event.clientY;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
 
-  // 26 organic micro-pods (5–8 staggered fish each, 166 fish total) inside the cohesive ring
-  const podSizes = [
-    5, 5, 5, 5,
-    6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    7, 7, 7, 7, 7, 7, 7, 7, 7, 7,
-    8, 8,
-  ];
-  for (let i = podSizes.length - 1; i > 0; i--) {
-    const j = Math.floor(vortexRand() * (i + 1));
-    const tmp = podSizes[i];
-    podSizes[i] = podSizes[j];
-    podSizes[j] = tmp;
-  }
-  const podCount = podSizes.length;
-  for (let p = 0; p < podCount; p++) {
-    const count = podSizes[p];
-    const bandU = ((p * 0.61803398875) % 1);
-    const podRadius = Math.max(
-      0.34,
-      Math.min(0.61, 0.345 + bandU * 0.255 + (vortexRand() - 0.5) * 0.032)
-    );
-    const radialNorm = (podRadius - 0.34) / 0.27;
-    const spiralTwist = -(podRadius - 0.34) * 3.1;
-    const podAngle =
-      (p / podCount) * Math.PI * 2 +
-      spiralTwist +
-      (vortexRand() - 0.5) * 0.28;
-    const podOmega =
-      0.092 - radialNorm * 0.026 + (vortexRand() - 0.5) * 0.008;
-    const podDepth = 0.12 + vortexRand() * 0.78;
-    const angSpread = 0.085 + (count - 5) * 0.018;
-    const radSpread = 0.026 + (count - 5) * 0.006;
+    if (lastPointerX === null || lastPointerY === null) {
+      lastPointerX = x;
+      lastPointerY = y;
+      return;
+    }
+    const dx = x - lastPointerX;
+    const dy = y - lastPointerY;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 8) return;
 
-    for (let k = 0; k < count; k++) {
-      const rank = count > 1 ? k / (count - 1) - 0.5 : 0;
-      const echelon = (k % 2 === 0 ? -1 : 1) * (0.35 + vortexRand() * 0.65);
-      const fishRadius = podRadius + echelon * radSpread + (vortexRand() - 0.5) * 0.016;
-      const fishAngle = podAngle + rank * angSpread * 2 + (vortexRand() - 0.5) * 0.055;
-      const depth = Math.max(0, Math.min(1, podDepth + (vortexRand() - 0.5) * 0.52));
-      pushVortexFish({
-        baseAngle: fishAngle,
-        baseRadius: fishRadius,
-        omega: podOmega + (vortexRand() - 0.5) * 0.003,
-        scale: (0.76 + depth * 0.34 + vortexRand() * 0.18) * 0.80,
-        aspect: 0.88 + vortexRand() * 0.24,
-        swayFreq: 1.50 + vortexRand() * 0.65,
-        depth,
-        alpha: 0.46 + depth * 0.36 + vortexRand() * 0.08,
-      });
+    lastPointerX = x;
+    lastPointerY = y;
+
+    const invDist = 1 / dist;
+    const dirX = dx * invDist;
+    const dirY = dy * invDist;
+    const count = dist >= 28 ? 2 : 1;
+
+    for (let i = 0; i < count; i++) {
+      const spread = (wakeRand() - 0.5) * 14;
+      const along = (wakeRand() - 0.5) * Math.min(18, dist * 0.45);
+      const gx = x - dirX * along - dirY * spread;
+      const gy = y - dirY * along + dirX * spread;
+      const driftVx = dirX * (6 + wakeRand() * 10) + (wakeRand() - 0.5) * 9;
+      const driftVy = dirY * (6 + wakeRand() * 10) - 3.5 + (wakeRand() - 0.5) * 8;
+      spawnWakeGrain(gx, gy, driftVx, driftVy, wakeRand() < 0.30);
     }
   }
 
-  // 20 outer perimeter fish softly defining the doughnut boundary (corners remain calm open water)
-  for (let i = 0; i < 20; i++) {
-    const baseRadius = 0.61 + vortexRand() * 0.088;
-    const radialNorm = (baseRadius - 0.61) / 0.088;
-    const depth = 0.04 + vortexRand() * 0.68;
-    pushVortexFish({
-      baseAngle: (i / 20) * Math.PI * 2 + (vortexRand() - 0.5) * 0.34,
-      baseRadius,
-      omega: 0.050 + (1 - radialNorm) * 0.016 + vortexRand() * 0.005,
-      scale: (0.72 + depth * 0.32 + vortexRand() * 0.16) * 0.80,
-      aspect: 0.88 + vortexRand() * 0.22,
-      swayFreq: 1.25 + vortexRand() * 0.50,
-      depth,
-      alpha: 0.34 + (1 - radialNorm) * 0.16 + depth * 0.22 + vortexRand() * 0.06,
-    });
+  function handleTasksPointerDown(event) {
+    if (activeView !== 'tasks' || prefersReducedMotion || document.hidden) {
+      return;
+    }
+    const x = event.clientX;
+    const y = event.clientY;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    lastPointerX = x;
+    lastPointerY = y;
+    spawnClickRipple(x, y);
+
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + wakeRand() * 1.1;
+      const spd = 8 + wakeRand() * 10;
+      spawnWakeGrain(
+        x + Math.cos(a) * 4,
+        y + Math.sin(a) * 4,
+        Math.cos(a) * spd,
+        Math.sin(a) * spd - 2,
+        i === 0
+      );
+    }
   }
 
-  // Painter's order: draw farther blue-scattered silhouettes behind closer dark slate-navy fish.
-  vortexFish.sort((a, b) => a.depth - b.depth);
+  function handlePointerExit() {
+    lastPointerX = null;
+    lastPointerY = null;
+  }
+
+  window.addEventListener('pointermove', handlePointerMove, { passive: true });
+  window.addEventListener('pointerdown', handleTasksPointerDown, { passive: true });
+  document.documentElement.addEventListener('pointerleave', handlePointerExit, { passive: true });
+  window.addEventListener('blur', handlePointerExit, { passive: true });
 
   // A single, subdued adult humpback frames the timer in the fallback scene.
   const whales = [
@@ -368,309 +397,194 @@
     ctx.restore();
   }
 
-  function drawSnellsWindowBackdrop(t, viewAlpha) {
+  function drawSeaSparkleTasks(t, dt, viewAlpha) {
     if (viewAlpha <= 0.01) return;
-    const cx = width * 0.5;
-    const cy = height * 0.49;
-    const minDim = Math.min(width, height);
-    const outerRadius = Math.max(Math.hypot(width, height) * 0.58, minDim * 0.72);
-    const snellRadius = minDim * 0.34;
-    const rayReach = Math.max(outerRadius * 0.92, minDim * 0.76);
 
+    const maxDim = Math.max(width, height);
     ctx.save();
+    ctx.globalAlpha = viewAlpha;
 
-    // Deep midnight-pelagic Snell's window radial water gradient.
-    // Center alpha stays restrained (~0.52 over the abyssal void) so #E8F1F8 text remains crisp.
-    const waterGrad = ctx.createRadialGradient(cx, cy, minDim * 0.02, cx, cy, outerRadius);
-    waterGrad.addColorStop(0.0, `rgba(126, 204, 233, ${0.52 * viewAlpha})`);
-    waterGrad.addColorStop(0.16, `rgba(62, 152, 198, ${0.46 * viewAlpha})`);
-    waterGrad.addColorStop(0.32, `rgba(34, 114, 164, ${0.42 * viewAlpha})`);
-    waterGrad.addColorStop(0.56, `rgba(10, 47, 86, ${0.56 * viewAlpha})`);
-    waterGrad.addColorStop(0.82, `rgba(2, 8, 20, ${0.86 * viewAlpha})`);
-    waterGrad.addColorStop(1.0, `rgba(1, 5, 13, ${0.96 * viewAlpha})`);
-    ctx.fillStyle = waterGrad;
+    // Pelagic base gradient (exact match to drawPelagicBackdrop)
+    const baseGrad = ctx.createLinearGradient(0, 0, 0, height);
+    baseGrad.addColorStop(0, '#041124');
+    baseGrad.addColorStop(0.52, '#020814');
+    baseGrad.addColorStop(1, '#01050c');
+    ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Soft, wide, overlapping translucent radial wave bands simulating organic subsurface swells
-    for (const band of snellWaveBands) {
-      const pulse = 1 + Math.sin(t * band.driftFreq * 1.35 + band.driftPhase) * 0.045;
-      const rIn = snellRadius * band.rInner * pulse;
-      const rOut = snellRadius * band.rOuter * pulse;
-      const bandAlpha = band.alpha * (0.86 + Math.sin(t * band.driftFreq + band.driftPhase) * 0.14) * viewAlpha;
-      if (bandAlpha <= 0.004) continue;
+    // Subtle overhead skylight bloom
+    const skylightX = width * 0.56;
+    const skylightY = -height * 0.06;
+    const skylightR = Math.max(1, maxDim * 0.68);
+    const skylightGrad = ctx.createRadialGradient(
+      skylightX, skylightY, 0,
+      skylightX, skylightY, skylightR
+    );
+    skylightGrad.addColorStop(0, 'rgba(30, 108, 162, 0.16)');
+    skylightGrad.addColorStop(0.45, 'rgba(10, 40, 76, 0.06)');
+    skylightGrad.addColorStop(1, 'rgba(1, 5, 12, 0)');
+    ctx.fillStyle = skylightGrad;
+    ctx.fillRect(0, 0, width, height);
 
-      const driftX = Math.cos(t * band.driftFreq * 0.9 + band.driftPhase) * minDim * band.driftAmp;
-      const driftY = Math.sin(t * band.driftFreq * 1.1 + band.driftPhase * 1.3) * minDim * band.driftAmp * 0.72;
+    // Reset globalAlpha before stroked/stippled layers to avoid double-attenuation
+    ctx.globalAlpha = 1;
 
-      ctx.save();
-      ctx.translate(cx + driftX, cy + driftY);
-      ctx.rotate(band.tilt + t * band.rotSpeed);
-      ctx.scale(band.aspectX, band.aspectY);
-
-      const bandGrad = ctx.createRadialGradient(0, 0, rIn, 0, 0, rOut);
-      bandGrad.addColorStop(0.0, `rgba(${band.color}, 0)`);
-      bandGrad.addColorStop(0.28, `rgba(${band.color}, ${bandAlpha * 0.46})`);
-      bandGrad.addColorStop(0.50, `rgba(${band.color}, ${bandAlpha})`);
-      bandGrad.addColorStop(0.74, `rgba(${band.color}, ${bandAlpha * 0.40})`);
-      bandGrad.addColorStop(1.0, `rgba(${band.color}, 0)`);
-
-      ctx.fillStyle = bandGrad;
-      ctx.beginPath();
-      ctx.arc(0, 0, rOut, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Softly feathered undulating arc highlights framing the Snell's window aperture and outer water
-    const arcSegs = 22;
-    const rippleAspectX = Math.max(1, (width * 0.54) / Math.max(1, minDim * 0.54));
-    const rippleAspectY = Math.max(1, (height * 0.52) / Math.max(1, minDim * 0.54));
-    const featherPasses = [
-      { widthFactor: 0.048, alphaFactor: 0.24 },
-      { widthFactor: 0.022, alphaFactor: 0.36 },
-      { widthFactor: 0.009, alphaFactor: 0.42 },
-    ];
-    ctx.save();
+    // Slow slate swell cuts: opposing horizontal sine-wave lens strokes
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    for (const arc of snellRippleArcs) {
-      const shimmer = 0.80 + Math.sin(t * arc.shimmerSpeed + arc.phase) * 0.20;
-      const peakAlpha = arc.alpha * shimmer * viewAlpha;
+    const xStep = Math.max(18, Math.floor(width / 44));
+    for (let i = 0; i < sparkleSwells.length; i++) {
+      const sw = sparkleSwells[i];
+      const yBase = height * sw.yFrac;
+      const peakAlpha = 0.34 * viewAlpha * sw.alphaMul;
       if (peakAlpha <= 0.004) continue;
 
-      const tierFrac = Math.max(0, Math.min(1, (arc.radiusMul - 0.72) / 1.28));
-      const arcAspectX = 1 + (rippleAspectX - 1) * tierFrac * 0.42;
-      const arcAspectY = 1 + (rippleAspectY - 1) * tierFrac * 0.42;
-      const startA = arc.startAngle + t * arc.rotSpeed + Math.sin(t * 0.19 + arc.phase) * 0.07;
-      const baseR = snellRadius * arc.radiusMul;
-      const rgb = arc.isInner ? '126, 204, 233' : '46, 136, 184';
+      const lensGrad = ctx.createLinearGradient(0, yBase, width, yBase);
+      lensGrad.addColorStop(0.0, 'rgba(18, 54, 92, 0)');
+      lensGrad.addColorStop(0.22, `rgba(18, 54, 92, ${peakAlpha * 0.72})`);
+      lensGrad.addColorStop(0.50, `rgba(18, 54, 92, ${peakAlpha})`);
+      lensGrad.addColorStop(0.78, `rgba(18, 54, 92, ${peakAlpha * 0.72})`);
+      lensGrad.addColorStop(1.0, 'rgba(18, 54, 92, 0)');
 
-      let startX = 0;
-      let startY = 0;
-      let endX = 0;
-      let endY = 0;
-
+      ctx.strokeStyle = lensGrad;
+      ctx.lineWidth = sw.width;
       ctx.beginPath();
-      for (let s = 0; s <= arcSegs; s++) {
-        const u = s / arcSegs;
-        const a = startA + u * arc.span;
-        const wobble =
-          Math.sin(a * arc.wobbleFreqA + t * arc.wobbleSpeed + arc.phase) * (minDim * arc.wobbleAmp) +
-          Math.cos(a * arc.wobbleFreqB - t * arc.wobbleSpeed * 0.72 + arc.phase * 1.4) * (minDim * arc.wobbleAmp * 0.48);
-        const rr = baseR + wobble;
-        const px = cx + Math.cos(a) * rr * arcAspectX;
-        const py = cy + Math.sin(a) * rr * arcAspectY;
-        if (s === 0) {
-          startX = px;
-          startY = py;
-          ctx.moveTo(px, py);
-        } else {
-          ctx.lineTo(px, py);
-        }
-        if (s === arcSegs) {
-          endX = px;
-          endY = py;
-        }
+      const phaseShift = t * sw.speed * sw.dir + sw.phase;
+      for (let x = 0; x <= width + xStep; x += xStep) {
+        const cx = Math.min(width, x);
+        const u = cx / Math.max(1, width);
+        const env = Math.sin(u * Math.PI);
+        const wave =
+          Math.sin(u * Math.PI * 2 * sw.freq + phaseShift) * sw.amp * (0.45 + 0.55 * env) +
+          Math.cos(u * Math.PI * 2 * (sw.freq * 0.55) - phaseShift * 0.7) * (sw.amp * 0.32);
+        if (x === 0) ctx.moveTo(cx, yBase + wave);
+        else ctx.lineTo(cx, yBase + wave);
+        if (cx >= width) break;
       }
-
-      const arcGrad = ctx.createLinearGradient(startX, startY, endX, endY);
-      arcGrad.addColorStop(0.0, `rgba(${rgb}, 0)`);
-      arcGrad.addColorStop(0.24, `rgba(${rgb}, ${peakAlpha * 0.56})`);
-      arcGrad.addColorStop(0.50, `rgba(${rgb}, ${peakAlpha})`);
-      arcGrad.addColorStop(0.76, `rgba(${rgb}, ${peakAlpha * 0.56})`);
-      arcGrad.addColorStop(1.0, `rgba(${rgb}, 0)`);
-      ctx.strokeStyle = arcGrad;
-
-      for (const pass of featherPasses) {
-        ctx.globalAlpha = pass.alphaFactor;
-        ctx.lineWidth = minDim * pass.widthFactor * arc.widthMul;
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-
-    // 14 feathered rotating radial crepuscular light shafts in screen mode
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    const layerWeights = [
-      { widthMul: 1.45, alphaMul: 0.25 },
-      { widthMul: 0.95, alphaMul: 0.35 },
-      { widthMul: 0.52, alphaMul: 0.40 },
-    ];
-    for (const ray of snellRays) {
-      const shimmer = 0.78 + Math.sin(t * ray.shimmerSpeed + ray.shimmerPhase) * 0.22;
-      const peakAlpha = ray.alpha * shimmer * viewAlpha;
-      if (peakAlpha <= 0.004) continue;
-
-      const angle = ray.angle + t * ray.rotSpeed;
-      const len = rayReach * ray.length;
-      const innerStart = snellRadius * 0.16;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(angle);
-
-      // Start transparent near center to avoid stacking into a blinding white hotspot
-      const rayGrad = ctx.createLinearGradient(innerStart, 0, len, 0);
-      rayGrad.addColorStop(0.0, 'rgba(126, 204, 233, 0)');
-      rayGrad.addColorStop(0.22, `rgba(126, 204, 233, ${peakAlpha})`);
-      rayGrad.addColorStop(0.56, `rgba(37, 119, 168, ${peakAlpha * 0.58})`);
-      rayGrad.addColorStop(1.0, 'rgba(10, 47, 86, 0)');
-
-      for (const pass of layerWeights) {
-        const spread = Math.tan(ray.halfWidth * pass.widthMul);
-        const yInner = innerStart * spread * 0.85;
-        const yOuter = len * spread;
-        ctx.globalAlpha = pass.alphaMul;
-        ctx.fillStyle = rayGrad;
-        ctx.beginPath();
-        ctx.moveTo(innerStart, -yInner);
-        ctx.lineTo(len, -yOuter);
-        ctx.lineTo(len, yOuter);
-        ctx.lineTo(innerStart, yInner);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-    ctx.restore();
-
-    ctx.restore();
-  }
-
-  function drawVortexFishSchool(t, viewAlpha) {
-    if (viewAlpha <= 0.01) return;
-    const cx = width * 0.5;
-    const cy = height * 0.49;
-    const minDim = Math.min(width, height);
-    const rxBase = Math.max(width * 0.48, minDim * 0.54);
-    const ryBase = Math.max(height * 0.46, minDim * 0.48);
-    const baseSize = Math.max(10.5, Math.min(20, minDim * 0.022));
-
-    ctx.save();
-    for (const f of vortexFish) {
-      const fishAlpha = f.alpha * viewAlpha;
-      if (fishAlpha <= 0.005) continue;
-
-      // Positive angular increment moves clockwise in Canvas2D (+Y is down).
-      const theta = f.baseAngle + t * f.omega;
-      const r = Math.max(
-        0.27,
-        Math.min(0.72, f.baseRadius * (1 + 0.025 * Math.sin(t * 0.24 + f.baseAngle * 2)))
-      );
-      const x = cx + Math.cos(theta) * r * rxBase;
-      const y = cy + Math.sin(theta) * r * ryBase;
-
-      // Elliptical tangent velocity: top (-PI/2) points right (+vx), right (0) points down (+vy).
-      // Local -Y always points outward from Snell's window center; +Y always points inward.
-      const vx = -Math.sin(theta) * rxBase;
-      const vy = Math.cos(theta) * ryBase;
-      const swayPhase = t * (Math.PI * 2 * f.swayFreq) + f.phase;
-      const sway = Math.sin(swayPhase) * 0.068;
-      const heading = Math.atan2(vy, vx) + sway;
-
-      const L = baseSize * f.scale;
-      const H = L * 0.20 * f.aspect;
-      const pedWag = Math.sin(swayPhase - 0.35) * H * 0.16;
-      const tailWag = Math.sin(swayPhase - 0.7) * H * 0.42;
-
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(heading);
-
-      // Oblique 3/4 trevally/jack profile: plump teardrop-oval chest (deepest near x = +0.20..+0.30*L),
-      // compact outward (-Y) dorsal crest, slender peduncle, deeply-forked crescent caudal fin.
-      ctx.fillStyle = `rgba(${f.fillRgb}, ${fishAlpha})`;
-      ctx.beginPath();
-      ctx.moveTo(L * 0.56, H * 0.02);
-      ctx.bezierCurveTo(L * 0.52, -H * 0.54, L * 0.37, -H * 0.96, L * 0.21, -H * 0.94);
-      ctx.bezierCurveTo(L * 0.13, -H * 0.93, L * 0.07, -H * 1.18, -L * 0.01, -H * 1.22);
-      ctx.quadraticCurveTo(-L * 0.09, -H * 0.92, -L * 0.21, -H * 0.62);
-      ctx.bezierCurveTo(-L * 0.32, -H * 0.42 + pedWag * 0.34, -L * 0.43, -H * 0.20 + pedWag * 0.78, -L * 0.52, pedWag - H * 0.13);
-      ctx.quadraticCurveTo(-L * 0.69, tailWag * 0.65 - H * 0.44, -L * 0.93, tailWag - H * 1.02);
-      ctx.quadraticCurveTo(-L * 0.77, tailWag * 0.90 - H * 0.36, -L * 0.69, tailWag * 0.88);
-      ctx.quadraticCurveTo(-L * 0.77, tailWag * 0.90 + H * 0.36, -L * 0.93, tailWag + H * 1.02);
-      ctx.quadraticCurveTo(-L * 0.69, tailWag * 0.65 + H * 0.44, -L * 0.52, pedWag + H * 0.13);
-      ctx.bezierCurveTo(-L * 0.39, H * 0.22 + pedWag * 0.74, -L * 0.21, H * 0.56 + pedWag * 0.24, -L * 0.03, H * 0.78);
-      ctx.bezierCurveTo(L * 0.18, H * 0.96, L * 0.42, H * 0.82, L * 0.56, H * 0.02);
-      ctx.closePath();
-      ctx.fill();
-
-      // Faint subtle tucked pectoral fin hint hugging the lower (+Y) flank
-      ctx.fillStyle = `rgba(${f.finRgb}, ${fishAlpha * 0.42})`;
-      ctx.beginPath();
-      ctx.moveTo(L * 0.22, H * 0.38);
-      ctx.quadraticCurveTo(L * 0.09, H * 0.78, -L * 0.04, H * 0.88);
-      ctx.quadraticCurveTo(L * 0.03, H * 0.66, L * 0.09, H * 0.44);
-      ctx.closePath();
-      ctx.fill();
-
-      // Restrained sunlit rim stroke strictly along the inner (+Y) belly/flank facing Snell's window
-      const rimAlpha = Math.min(
-        0.24,
-        fishAlpha * (0.34 - r * 0.24) * (0.65 + f.depth * 0.35)
-      );
-      if (rimAlpha > 0.015) {
-        ctx.beginPath();
-        ctx.moveTo(L * 0.47, H * 0.28);
-        ctx.bezierCurveTo(L * 0.25, H * 0.82, -L * 0.04, H * 0.74, -L * 0.41, pedWag * 0.74 + H * 0.19);
-        ctx.strokeStyle = `rgba(126, 204, 233, ${rimAlpha})`;
-        ctx.lineWidth = Math.max(0.55, L * 0.036);
-        ctx.lineCap = 'round';
-        ctx.stroke();
-      }
-
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  function drawStarfish(cx, cy, radius, rotation, alpha) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(rotation);
-    ctx.globalAlpha = alpha;
-    const g = ctx.createRadialGradient(-radius * 0.22, -radius * 0.3, 2, 0, 0, radius * 1.1);
-    g.addColorStop(0, 'rgba(125, 211, 252, 0.98)');
-    g.addColorStop(0.52, 'rgba(37, 124, 190, 0.95)');
-    g.addColorStop(1, 'rgba(5, 39, 86, 0.98)');
-    ctx.shadowColor = 'rgba(56, 189, 248, 0.38)';
-    ctx.shadowBlur = 22;
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 5;
-      const r = i % 2 === 0 ? radius : radius * 0.43;
-      const x = Math.cos(a) * r;
-      const y = Math.sin(a) * r;
-      if (!i) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    for (let arm = 0; arm < 5; arm++) {
-      const a = -Math.PI / 2 + arm * Math.PI * 2 / 5;
-      ctx.save();
-      ctx.rotate(a);
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.24)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, -radius * 0.15);
-      ctx.quadraticCurveTo(-radius * 0.06, -radius * 0.55, 0, -radius * 0.86);
       ctx.stroke();
-      for (let k = 0; k < 3; k++) {
-        ctx.beginPath();
-        ctx.arc(Math.sin(k * 5 + arm) * radius * 0.08, -radius * (0.35 + k * 0.14), 1.4, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(224, 242, 254, 0.48)';
-        ctx.fill();
-      }
-      ctx.restore();
     }
+
+    // Ambient bioluminescent fine stipple pecks
+    for (let i = 0; i < sparklePecks.length; i++) {
+      const p = sparklePecks[i];
+      const nx = wrap01(p.x + t * p.vx + Math.sin(t * p.swirlFreq + p.phase) * p.swirlAmp);
+      const ny = wrap01(p.y + t * p.vy + Math.cos(t * p.swirlFreq * 0.82 + p.phase) * p.swirlAmp * 0.65);
+      const px = nx * width;
+      const py = ny * height;
+
+      const cloud = 0.58 + 0.42 * Math.sin(nx * 5.6 + ny * 2.1 + t * 0.12 + p.cloudOffset);
+      const diag = nx * 0.74 + ny * 0.52;
+      const tideWave = 0.5 + 0.5 * Math.sin(diag * Math.PI * 2.2 - t * 0.22);
+      const tideBreath = 0.48 + 0.52 * tideWave * tideWave;
+      const twinkle = 0.68 + 0.32 * Math.sin(t * p.twinkleFreq + p.phase);
+      const hush = getColumnHush(px);
+
+      const alpha = p.alpha * cloud * tideBreath * twinkle * hush * viewAlpha;
+      if (alpha <= 0.01) continue;
+
+      ctx.fillStyle = `rgba(103, 197, 232, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(px, py, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Ambient bioluminescent slanted rice-grain nicks
+    ctx.lineCap = 'round';
+    for (let i = 0; i < sparkleNicks.length; i++) {
+      const n = sparkleNicks[i];
+      const nx = wrap01(n.x + t * n.vx + Math.sin(t * n.swirlFreq + n.phase) * n.swirlAmp);
+      const ny = wrap01(n.y + t * n.vy + Math.cos(t * n.swirlFreq * 0.80 + n.phase) * n.swirlAmp * 0.65);
+      const px = nx * width;
+      const py = ny * height;
+
+      const cloud = 0.56 + 0.44 * Math.sin(nx * 5.1 - ny * 2.4 + t * 0.11 + n.cloudOffset);
+      const diag = nx * 0.74 + ny * 0.52;
+      const tideWave = 0.5 + 0.5 * Math.sin(diag * Math.PI * 2.2 - t * 0.22);
+      const tideBreath = 0.48 + 0.52 * tideWave * tideWave;
+      const twinkle = 0.66 + 0.34 * Math.sin(t * n.twinkleFreq + n.phase);
+      const hush = getColumnHush(px);
+
+      const alpha = n.alpha * cloud * tideBreath * twinkle * hush * viewAlpha;
+      if (alpha <= 0.01) continue;
+
+      ctx.strokeStyle = `rgba(103, 197, 232, ${alpha})`;
+      ctx.lineWidth = n.lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(px - n.dx, py - n.dy);
+      ctx.lineTo(px + n.dx, py + n.dy);
+      ctx.stroke();
+    }
+
+    // Interactive cursor wake grains & expanding click ripple rings
+    if (!prefersReducedMotion) {
+      const drag = dt > 0 ? Math.max(0, 1 - dt * 0.85) : 1;
+      for (let i = 0; i < WAKE_CAPACITY; i++) {
+        const g = wakeGrains[i];
+        if (!g.active) continue;
+        if (dt > 0) {
+          g.age += dt;
+          if (g.age >= g.life) {
+            g.active = false;
+            continue;
+          }
+          g.x += g.vx * dt;
+          g.y += g.vy * dt;
+          g.vx *= drag;
+          g.vy *= drag;
+        }
+        const u = g.age / g.life;
+        const fadeIn = Math.min(1, g.age / 0.12);
+        const fadeOut = Math.pow(Math.max(0, 1 - u), 1.8);
+        const hush = getColumnHush(g.x);
+        const alpha = g.alpha * fadeIn * fadeOut * hush * viewAlpha;
+        if (alpha <= 0.008) continue;
+
+        if (g.isNick) {
+          ctx.strokeStyle = `rgba(103, 197, 232, ${alpha})`;
+          ctx.lineWidth = g.lineWidth;
+          ctx.beginPath();
+          ctx.moveTo(g.x - g.dx, g.y - g.dy);
+          ctx.lineTo(g.x + g.dx, g.y + g.dy);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = `rgba(103, 197, 232, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      for (let i = 0; i < RIPPLE_CAPACITY; i++) {
+        const rp = clickRipples[i];
+        if (!rp.active) continue;
+        if (dt > 0) {
+          rp.age += dt;
+          if (rp.age >= rp.life) {
+            rp.active = false;
+            continue;
+          }
+        }
+        const u = rp.age / rp.life;
+        const radius = 6 + (1 - Math.pow(Math.max(0, 1 - u), 2.4)) * rp.maxR;
+        const fade = Math.sin(Math.min(1, u * 5) * Math.PI * 0.5) * Math.pow(Math.max(0, 1 - u), 1.7);
+        const hush = getColumnHush(rp.x);
+        const ringFactor = fade * hush * viewAlpha;
+        if (ringFactor <= 0.008) continue;
+
+        ctx.strokeStyle = `rgba(18, 54, 92, ${0.44 * ringFactor})`;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(103, 197, 232, ${0.30 * ringFactor})`;
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, radius * 0.96, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
     ctx.restore();
   }
 
@@ -871,14 +785,11 @@
     ctx.restore();
   }
 
-  function drawCalendarBathymetry(viewAlpha) {
-    if (viewAlpha <= 0.01) return;
-
+  // Shared pelagic base gradient (#041124 -> #020814 -> #01050c) + subtle overhead skylight bloom
+  function drawPelagicBackdrop(viewAlpha, skylightXFrac = 0.56) {
     const maxDim = Math.max(width, height);
-    ctx.save();
     ctx.globalAlpha = viewAlpha;
 
-    // Deep velvety vertical pelagic base gradient
     const baseGrad = ctx.createLinearGradient(0, 0, 0, height);
     baseGrad.addColorStop(0, '#041124');
     baseGrad.addColorStop(0.52, '#020814');
@@ -886,8 +797,7 @@
     ctx.fillStyle = baseGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Soft overhead skylight radial bloom
-    const skylightX = width * 0.63;
+    const skylightX = width * skylightXFrac;
     const skylightY = -height * 0.06;
     const skylightR = Math.max(1, maxDim * 0.68);
     const skylightGrad = ctx.createRadialGradient(
@@ -900,56 +810,172 @@
     ctx.fillStyle = skylightGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Faint secondary lower-right horizon lift
-    const horizonX = width * 0.86;
-    const horizonY = height * 0.86;
-    const horizonR = Math.max(1, maxDim * 0.48);
-    const horizonGrad = ctx.createRadialGradient(
-      horizonX, horizonY, 0,
-      horizonX, horizonY, horizonR
-    );
-    horizonGrad.addColorStop(0, 'rgba(18, 72, 122, 0.11)');
-    horizonGrad.addColorStop(1, 'rgba(1, 5, 12, 0)');
-    ctx.fillStyle = horizonGrad;
-    ctx.fillRect(0, 0, width, height);
-
-    // Subtle left-rail quiet zone deepening
-    const leftEdge = width * 0.34;
-    const leftGrad = ctx.createLinearGradient(0, 0, leftEdge, 0);
-    leftGrad.addColorStop(0, 'rgba(1, 6, 16, 0.16)');
-    leftGrad.addColorStop(1, 'rgba(1, 6, 16, 0)');
-    ctx.fillStyle = leftGrad;
-    ctx.fillRect(0, 0, leftEdge, height);
-
-    // 12 sweeping Bezier bathymetric contour curves (reset globalAlpha to avoid double-attenuation)
+    // Reset globalAlpha before stroked/stippled layers to avoid double-attenuation
     ctx.globalAlpha = 1;
-    ctx.lineCap = 'round';
-    const contourCount = 12;
-    for (let i = 0; i < contourCount; i++) {
-      const u = i / (contourCount - 1);
-      const drift = Math.sin(u * Math.PI) * 0.032;
-      const x0 = width * (0.30 + u * 0.14);
-      const y0 = height * (0.56 + u * 0.48);
-      const x3 = width * 1.04;
-      const y3 = height * (0.08 + u * 0.56);
-      const cp1x = width * (0.52 + u * 0.08 + drift * 0.6);
-      const cp1y = height * (0.54 + u * 0.38 - drift * 0.9);
-      const cp2x = width * (0.76 + u * 0.05 - drift * 0.5);
-      const cp2y = height * (0.30 + u * 0.44 + drift * 0.7);
+  }
 
-      const isMajor = (i + 1) % 4 === 0;
-      const peakAlpha = (isMajor ? 0.095 : 0.055) * viewAlpha;
-      const strokeGrad = ctx.createLinearGradient(x0, y0, x3, y3);
-      strokeGrad.addColorStop(0, 'rgba(142, 204, 238, 0)');
-      strokeGrad.addColorStop(0.5, `rgba(142, 204, 238, ${peakAlpha})`);
-      strokeGrad.addColorStop(1, 'rgba(142, 204, 238, 0)');
+  function drawCalendarPelagic(viewAlpha) {
+    if (viewAlpha <= 0.01) return;
 
-      ctx.strokeStyle = strokeGrad;
-      ctx.lineWidth = isMajor ? 1.25 : 1;
+    ctx.save();
+    drawPelagicBackdrop(viewAlpha, 0.60);
+
+    // Gentle quiet left-rail darkening gradient matching WebGL
+    const railGrad = ctx.createLinearGradient(0, 0, width * 0.34, 0);
+    railGrad.addColorStop(0, `rgba(1, 6, 16, ${0.14 * viewAlpha})`);
+    railGrad.addColorStop(1, 'rgba(1, 6, 16, 0)');
+    ctx.fillStyle = railGrad;
+    ctx.fillRect(0, 0, width * 0.34, height);
+
+    ctx.restore();
+  }
+
+  // Ordered 4x4 Bayer threshold matrix (normalized 0..1) for crisp Attendance Dither Dunes
+  const BAYER4 = [
+    [0 / 16, 8 / 16, 2 / 16, 10 / 16],
+    [12 / 16, 4 / 16, 14 / 16, 6 / 16],
+    [3 / 16, 11 / 16, 1 / 16, 9 / 16],
+    [15 / 16, 7 / 16, 13 / 16, 5 / 16],
+  ];
+
+  // 4 layered underwater sand-ridge silhouettes across the lower viewport
+  const ditherDuneRidges = [
+    {
+      yBase: 0.62, edgeLift: 0.032,
+      freq1: 1.20, phase1: 4.0, amp1: 0.023,
+      freq2: 2.70, phase2: 2.8, amp2: 0.010,
+      freq3: 4.30, phase3: 1.2, amp3: 0.004,
+      topColor: '#09223d', midColor: '#06182e', botColor: '#041021',
+      rimAlpha: 0.105, ditherAlpha: 0.28, ditherDensity: 0.82, bandRows: 7, dotSize: 1.35,
+    },
+    {
+      yBase: 0.72, edgeLift: 0.026,
+      freq1: 1.45, phase1: 1.1, amp1: 0.020,
+      freq2: 2.85, phase2: 4.6, amp2: 0.009,
+      freq3: 4.60, phase3: 2.7, amp3: 0.0035,
+      topColor: '#06182e', midColor: '#041021', botColor: '#020814',
+      rimAlpha: 0.11, ditherAlpha: 0.29, ditherDensity: 0.84, bandRows: 7, dotSize: 1.40,
+    },
+    {
+      yBase: 0.815, edgeLift: 0.020,
+      freq1: 1.25, phase1: 3.3, amp1: 0.018,
+      freq2: 2.40, phase2: 1.4, amp2: 0.008,
+      freq3: 3.90, phase3: 5.1, amp3: 0.003,
+      topColor: '#09223d', midColor: '#06182e', botColor: '#041021',
+      rimAlpha: 0.115, ditherAlpha: 0.30, ditherDensity: 0.86, bandRows: 8, dotSize: 1.45,
+    },
+    {
+      yBase: 0.905, edgeLift: 0.014,
+      freq1: 1.10, phase1: 5.2, amp1: 0.015,
+      freq2: 2.20, phase2: 3.5, amp2: 0.007,
+      freq3: 3.60, phase3: 0.9, amp3: 0.0025,
+      topColor: '#06182e', midColor: '#041021', botColor: '#01050c',
+      rimAlpha: 0.12, ditherAlpha: 0.31, ditherDensity: 0.88, bandRows: 8, dotSize: 1.50,
+    },
+  ];
+
+  function evalDuneCrestY(ridge, u) {
+    const centerDist = Math.abs(u - 0.5) * 2;
+    const basinLift = -ridge.edgeLift * centerDist * centerDist;
+    const wave =
+      Math.sin(u * Math.PI * 2 * ridge.freq1 + ridge.phase1) * ridge.amp1 +
+      Math.cos(u * Math.PI * 2 * ridge.freq2 + ridge.phase2) * ridge.amp2 +
+      Math.sin(u * Math.PI * 2 * ridge.freq3 + ridge.phase3) * ridge.amp3;
+    return (ridge.yBase + basinLift + wave) * height;
+  }
+
+  function drawAttendanceDitherDunes(viewAlpha) {
+    if (viewAlpha <= 0.01) return;
+
+    ctx.save();
+    drawPelagicBackdrop(viewAlpha, 0.52);
+
+    const xStep = Math.max(8, Math.floor(width / 96));
+    const cellX = 6;
+    const cellY = 5;
+
+    for (let rIdx = 0; rIdx < ditherDuneRidges.length; rIdx++) {
+      const ridge = ditherDuneRidges[rIdx];
+      let minCrestY = height;
+
+      // Build smooth sand-ridge silhouette path
       ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x3, y3);
+      for (let x = 0; x <= width + xStep; x += xStep) {
+        const cx = Math.min(width, x);
+        const y = evalDuneCrestY(ridge, cx / Math.max(1, width));
+        if (y < minCrestY) minCrestY = y;
+        if (x === 0) ctx.moveTo(cx, y);
+        else ctx.lineTo(cx, y);
+        if (cx >= width) break;
+      }
+
+      // Subtle bioluminescent crest hairline hushed behind the center column
+      const rimGrad = ctx.createLinearGradient(0, 0, width, 0);
+      const marginRim = ridge.rimAlpha * viewAlpha;
+      const centerRim = marginRim * 0.34;
+      rimGrad.addColorStop(0.0, `rgba(103, 197, 232, ${marginRim * 0.55})`);
+      rimGrad.addColorStop(0.14, `rgba(103, 197, 232, ${marginRim})`);
+      rimGrad.addColorStop(0.50, `rgba(103, 197, 232, ${centerRim})`);
+      rimGrad.addColorStop(0.86, `rgba(103, 197, 232, ${marginRim})`);
+      rimGrad.addColorStop(1.0, `rgba(103, 197, 232, ${marginRim * 0.55})`);
+
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+
+      const fillGrad = ctx.createLinearGradient(0, minCrestY, 0, Math.min(height, minCrestY + height * 0.30));
+      fillGrad.addColorStop(0, ridge.topColor);
+      fillGrad.addColorStop(0.42, ridge.midColor);
+      fillGrad.addColorStop(1, ridge.botColor);
+      ctx.globalAlpha = viewAlpha;
+      ctx.fillStyle = fillGrad;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      // Re-stroke just the upper crest line
+      ctx.beginPath();
+      for (let x = 0; x <= width + xStep; x += xStep) {
+        const cx = Math.min(width, x);
+        const y = evalDuneCrestY(ridge, cx / Math.max(1, width));
+        if (x === 0) ctx.moveTo(cx, y);
+        else ctx.lineTo(cx, y);
+        if (cx >= width) break;
+      }
+      ctx.strokeStyle = rimGrad;
+      ctx.lineWidth = 0.9;
       ctx.stroke();
+
+      // Crisp deterministic Bayer dot-dither band along the ridge crest
+      const xOffset = (rIdx % 2) * 3;
+      const cols = Math.ceil(width / cellX);
+      for (let col = 0; col <= cols; col++) {
+        const px = col * cellX + xOffset;
+        if (px > width) break;
+        const u = px / Math.max(1, width);
+        const crestY = evalDuneCrestY(ridge, u);
+        if (crestY >= height) continue;
+
+        const nextY = evalDuneCrestY(ridge, Math.min(1, u + 0.008));
+        const slope = (nextY - crestY) / Math.max(1, width * 0.008);
+        const slopeLight = Math.max(0.45, Math.min(1.15, 0.78 - slope * 1.4));
+
+        const hush = getColumnHush(px);
+        const margin = Math.max(0, Math.min(1, (hush - 0.35) / 0.65));
+        const colDensity = ridge.ditherDensity * slopeLight * (0.38 + 0.62 * margin);
+
+        for (let row = 0; row < ridge.bandRows; row++) {
+          const py = crestY + 2 + row * cellY;
+          if (py > height) break;
+          const v = (row + 0.5) / ridge.bandRows;
+          const density = Math.pow(1 - v, 1.85) * colDensity;
+          if (density <= BAYER4[row & 3][col & 3]) continue;
+
+          const dotAlpha = ridge.ditherAlpha * (1 - v * 0.55) * hush * viewAlpha;
+          if (dotAlpha <= 0.008) continue;
+          ctx.fillStyle = `rgba(103, 197, 232, ${dotAlpha})`;
+          ctx.fillRect(px, py, ridge.dotSize, ridge.dotSize);
+        }
+      }
     }
 
     ctx.restore();
@@ -958,24 +984,21 @@
   function drawFrameContent(motionDt) {
     ctx.clearRect(0, 0, width, height);
 
-    if (layerAlpha.calendar > 0.01) {
-      drawCalendarBathymetry(layerAlpha.calendar);
-    }
-
-    const beamIntensity = layerAlpha.timer * 1.0 + layerAlpha.speed * 0.22;
-    drawSunbeams(time, beamIntensity);
-
     if (layerAlpha.tasks > 0.01) {
-      drawSnellsWindowBackdrop(time, layerAlpha.tasks);
-      drawVortexFishSchool(time, layerAlpha.tasks);
+      drawSeaSparkleTasks(time, motionDt, layerAlpha.tasks);
     }
 
-    if (layerAlpha.speed > 0.01) {
-      drawStarfish(width * 0.12, height * 0.78 + Math.sin(time * 0.5) * 8, Math.min(48, width * 0.045), time * 0.07, layerAlpha.speed * 0.72);
-      drawStarfish(width * 0.88, height * 0.80 + Math.sin(time * 0.42 + 1.4) * 10, Math.min(35, width * 0.034), -time * 0.06 + 0.3, layerAlpha.speed * 0.62);
+    if (layerAlpha.calendar > 0.01) {
+      drawCalendarPelagic(layerAlpha.calendar);
+    }
+
+    if (layerAlpha.attendance > 0.01) {
+      drawAttendanceDitherDunes(layerAlpha.attendance);
     }
 
     if (layerAlpha.timer > 0.01) {
+      drawSunbeams(time, layerAlpha.timer);
+
       if (motionDt > 0) {
         for (const w of whales) {
           w.driftPhase += motionDt * 0.10;
@@ -985,13 +1008,10 @@
         }
       }
       for (const whale of whales) drawWhale(whale, time, layerAlpha.timer);
-    }
 
-    const particleAlphaFactor = layerAlpha.tasks * 1.0 + layerAlpha.timer * 0.95 + layerAlpha.speed * 0.28;
-    if (particleAlphaFactor > 0.01) {
       ctx.save();
-      ctx.globalAlpha = particleAlphaFactor;
-      updateAndDrawParticles(motionDt, time, layerAlpha.speed > 0.7 ? 0.55 : 1);
+      ctx.globalAlpha = layerAlpha.timer * 0.95;
+      updateAndDrawParticles(motionDt, time, 1);
       ctx.restore();
     }
   }
@@ -1009,7 +1029,7 @@
   }
 
   function startLoop() {
-    if (rafId === null && !document.hidden && !isStaticView(activeView)) {
+    if (rafId === null && shouldRunLoop()) {
       lastFrame = performance.now();
       lastRenderTime = 0;
       rafId = requestAnimationFrame(frame);
@@ -1018,19 +1038,24 @@
 
   function frame(now) {
     rafId = null;
-    if (document.hidden || isStaticView(activeView)) return;
-    if (activeView === 'tasks' && lastRenderTime > 0 && now - lastRenderTime < TASKS_FRAME_INTERVAL) {
+    if (!shouldRunLoop()) return;
+    const minInterval = activeView === 'tasks' ? TASKS_FRAME_INTERVAL : 0;
+    if (minInterval > 0 && lastRenderTime > 0 && now - lastRenderTime < minInterval) {
       rafId = requestAnimationFrame(frame);
       return;
     }
     const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
     lastFrame = now;
     lastRenderTime = now;
-    const motionDt = dt * motionScale;
-    time += motionDt;
+
+    const continuous = isContinuousView(activeView);
+    const motionDt = continuous ? dt * motionScale : 0;
+    if (continuous) {
+      time += motionDt;
+    }
 
     const fadeSpeed = 8.0 * dt;
-    ['tasks', 'calendar', 'timer', 'speed'].forEach((k) => {
+    ['tasks', 'calendar', 'attendance', 'timer'].forEach((k) => {
       const target = activeView === k ? 1 : 0;
       layerAlpha[k] += (target - layerAlpha[k]) * Math.min(1, fadeSpeed);
       if (Math.abs(target - layerAlpha[k]) < 0.01) layerAlpha[k] = target;
@@ -1038,14 +1063,14 @@
 
     drawFrameContent(motionDt);
 
-    if (!document.hidden && !isStaticView(activeView)) {
+    if (shouldRunLoop()) {
       rafId = requestAnimationFrame(frame);
     }
   }
 
   function handleResize() {
     resize();
-    if (!document.hidden && isStaticView(activeView)) {
+    if (!document.hidden && !shouldRunLoop()) {
       drawStaticFrame();
     }
   }
@@ -1054,13 +1079,16 @@
   function onReducedMotionChange(event) {
     prefersReducedMotion = !!event.matches;
     motionScale = prefersReducedMotion ? 0.12 : 1;
-    if (isStaticView(activeView)) {
+    if (prefersReducedMotion) {
+      clearSeaSparkleInteractions();
+    }
+    if (!shouldRunLoop()) {
       stopLoop();
       snapLayerAlpha(activeView);
       if (!document.hidden) {
         drawStaticFrame();
       }
-    } else if (!document.hidden) {
+    } else {
       startLoop();
     }
   }
@@ -1075,7 +1103,9 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopLoop();
-    } else if (isStaticView(activeView)) {
+      lastPointerX = null;
+      lastPointerY = null;
+    } else if (!shouldRunLoop()) {
       drawStaticFrame();
     } else {
       startLoop();
@@ -1083,7 +1113,7 @@
   });
 
   if (!document.hidden) {
-    if (isStaticView(activeView)) {
+    if (!shouldRunLoop()) {
       drawStaticFrame();
     } else {
       startLoop();
@@ -1093,15 +1123,20 @@
   window.OceanFX = {
     setView(view, immediate = false) {
       const prevDpr = dpr;
+      const prevView = activeView;
       activeView = view;
+      if (activeView !== 'tasks' || prevView !== 'tasks') {
+        clearSeaSparkleInteractions();
+      }
       const dprChanged = getTargetDpr(activeView) !== prevDpr;
       if (dprChanged) {
         resize();
       }
-      if (immediate || isStaticView(activeView)) {
+      const continuous = isContinuousView(activeView);
+      if (immediate || !continuous) {
         snapLayerAlpha(activeView);
       }
-      if (isStaticView(activeView)) {
+      if (!continuous) {
         stopLoop();
         if (!document.hidden) {
           drawStaticFrame();
@@ -1114,5 +1149,6 @@
         startLoop();
       }
     },
+    setSpeedTesting() {},
   };
 })();

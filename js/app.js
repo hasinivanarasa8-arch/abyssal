@@ -15,6 +15,7 @@
   const VIEW_LABELS = {
     tasks: 'To-Do List',
     calendar: 'Calendar',
+    attendance: 'Attendance',
     timer: 'Timer & Stopwatch',
     speed: 'Network Speed',
   };
@@ -23,9 +24,13 @@
     body: document.body,
     activeLabel: document.getElementById('activeViewLabel'),
     navBtns: document.querySelectorAll('[data-nav]'),
+    navMenuBtn: document.getElementById('navMenuBtn'),
+    navMenuPanel: document.getElementById('navMenuPanel'),
+    navMenuBackdrop: document.getElementById('navMenuBackdrop'),
     views: {
       tasks: document.getElementById('view-tasks'),
       calendar: document.getElementById('view-calendar'),
+      attendance: document.getElementById('view-attendance'),
       timer: document.getElementById('view-timer'),
       speed: document.getElementById('view-speed'),
     },
@@ -34,11 +39,68 @@
   };
 
   let currentView = 'tasks';
+  let menuOpen = false;
+  let menuRafId = null;
+
+  function openMenu() {
+    if (menuOpen) return;
+    if (window.AbyssalTimePicker) window.AbyssalTimePicker.close();
+    if (window.AbyssalAttendance && window.AbyssalAttendance.closeDatePicker) {
+      window.AbyssalAttendance.closeDatePicker();
+    }
+    menuOpen = true;
+    if (els.navMenuBtn) {
+      els.navMenuBtn.classList.add('is-open');
+      els.navMenuBtn.setAttribute('aria-expanded', 'true');
+      els.navMenuBtn.setAttribute('aria-label', 'Close navigation menu');
+    }
+    if (els.navMenuBackdrop) els.navMenuBackdrop.hidden = false;
+    if (els.navMenuPanel) {
+      els.navMenuPanel.hidden = false;
+      void els.navMenuPanel.offsetWidth;
+      if (menuRafId !== null) cancelAnimationFrame(menuRafId);
+      menuRafId = requestAnimationFrame(() => {
+        menuRafId = null;
+        if (menuOpen && els.navMenuPanel) {
+          els.navMenuPanel.classList.add('is-open');
+        }
+      });
+    }
+  }
+
+  function closeMenu(restoreFocus = false) {
+    if (menuRafId !== null) {
+      cancelAnimationFrame(menuRafId);
+      menuRafId = null;
+    }
+    const wasOpen = menuOpen;
+    menuOpen = false;
+    if (els.navMenuBtn) {
+      els.navMenuBtn.classList.remove('is-open');
+      els.navMenuBtn.setAttribute('aria-expanded', 'false');
+      els.navMenuBtn.setAttribute('aria-label', 'Open navigation menu');
+    }
+    if (els.navMenuPanel) {
+      els.navMenuPanel.classList.remove('is-open');
+      els.navMenuPanel.hidden = true;
+    }
+    if (els.navMenuBackdrop) els.navMenuBackdrop.hidden = true;
+    if (restoreFocus && wasOpen && els.navMenuBtn) {
+      els.navMenuBtn.focus();
+    }
+  }
+
+  function toggleMenu() {
+    if (menuOpen) closeMenu(false);
+    else openMenu();
+  }
 
   function switchView(view, updateHash = true) {
     if (!VIEW_LABELS[view]) view = 'tasks';
+    closeMenu(false);
     if (window.AbyssalTimePicker) window.AbyssalTimePicker.close();
     if (window.AbyssalCampusNet) window.AbyssalCampusNet.closeModal();
+    if (window.AbyssalAttendance && window.AbyssalAttendance.closeModal) window.AbyssalAttendance.closeModal();
     currentView = view;
     els.body.dataset.view = view;
     if (els.activeLabel) els.activeLabel.textContent = VIEW_LABELS[view];
@@ -51,7 +113,10 @@
     });
 
     els.navBtns.forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.nav === view);
+      const isActive = btn.dataset.nav === view;
+      btn.classList.toggle('is-active', isActive);
+      if (isActive) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
     });
 
     if (updateHash && window.location.hash !== `#${view}`) {
@@ -61,6 +126,9 @@
     if (window.OceanFX) window.OceanFX.setView(view, !updateHash);
     if (view === 'calendar' && window.AbyssalCalendar) {
       window.AbyssalCalendar.onViewEnter();
+    }
+    if (view === 'attendance' && window.AbyssalAttendance && window.AbyssalAttendance.onViewEnter) {
+      window.AbyssalAttendance.onViewEnter();
     }
     if (window.TimerModule) window.TimerModule.syncVisibility();
     if (window.AbyssalSpotify) window.AbyssalSpotify.onViewChange(view);
@@ -90,8 +158,30 @@
   // Events
   document.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-nav]');
-    if (btn && document.contains(btn)) switchView(btn.dataset.nav);
+    if (btn && document.contains(btn)) {
+      switchView(btn.dataset.nav);
+      return;
+    }
+    if (
+      menuOpen &&
+      !event.target.closest('#navMenuBtn') &&
+      !event.target.closest('#navMenuPanel')
+    ) {
+      closeMenu(false);
+    }
   });
+
+  if (els.navMenuBtn) {
+    els.navMenuBtn.addEventListener('click', () => {
+      toggleMenu();
+    });
+  }
+
+  if (els.navMenuBackdrop) {
+    els.navMenuBackdrop.addEventListener('click', () => {
+      closeMenu(false);
+    });
+  }
 
   if (els.brandLink) {
     els.brandLink.addEventListener('click', (e) => {
@@ -109,8 +199,18 @@
 
   // Keyboard shortcuts
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menuOpen) {
+      e.preventDefault();
+      closeMenu(true);
+      return;
+    }
+
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) {
+      return;
+    }
+
+    if (document.querySelector('[role="dialog"][aria-modal="true"]:not([hidden])')) {
       return;
     }
 
@@ -118,10 +218,12 @@
     else if (e.key === '2') switchView('timer');
     else if (e.key === '3') switchView('speed');
     else if (e.key === '4' || e.key === 'c' || e.key === 'C') switchView('calendar');
+    else if (e.key === '5' || e.key === 'a' || e.key === 'A') switchView('attendance');
+    else if (e.key === 'm' || e.key === 'M') toggleMenu();
   });
 
   window.showToast = showToast;
-  window.AppRouter = { switchView };
+  window.AppRouter = { switchView, toggleMenu, closeMenu };
 
   // Initial route
   const initialHash = window.location.hash.replace('#', '');

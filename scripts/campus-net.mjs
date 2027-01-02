@@ -227,10 +227,30 @@ async function connectWifiProfile(ssid) {
   if (!clean || /[\r\n"&|<>]/.test(clean)) {
     throw new Error('Invalid Wi-Fi profile name');
   }
-  await execFileAsync('netsh', ['wlan', 'connect', `name=${clean}`], {
-    timeout: 8000,
-    windowsHide: true,
-  });
+  try {
+    await execFileAsync('netsh', ['wlan', 'connect', `name=${clean}`, `ssid=${clean}`], {
+      timeout: 8000,
+      windowsHide: true,
+    });
+  } catch {
+    await execFileAsync('netsh', ['wlan', 'connect', `name=${clean}`], {
+      timeout: 8000,
+      windowsHide: true,
+    });
+  }
+}
+
+async function waitForWifiAssociation(expectedSsid, maxWaitMs = 7000) {
+  const expectedNorm = String(expectedSsid || '').trim().toLowerCase();
+  const deadline = Date.now() + maxWaitMs;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 600));
+    const current = await getCurrentWifiSsid();
+    if (current && (!expectedNorm || current.trim().toLowerCase() === expectedNorm)) {
+      return current;
+    }
+  }
+  return getCurrentWifiSsid();
 }
 
 function requestRaw(urlStr, options = {}) {
@@ -632,6 +652,7 @@ class CampusNetManager {
     };
     this.inFlight = null;
     this.timer = null;
+    this.wakeTimer = null;
     this.lastAttemptSsid = null;
     this.lastAuthFailureAt = 0;
     this.lastAutoJoinAt = 0;
@@ -751,17 +772,51 @@ class CampusNetManager {
     if (!profile) throw new Error('Unknown campus profile');
 
     const run = async () => {
-      const targetSsid = profile.ssids[0];
-      if (targetSsid) {
-        this.state.status = 'checking';
-        this.state.message = `Connecting to ${targetSsid}...`;
-        await connectWifiProfile(targetSsid);
-        this.pushHistory(`Requested Wi-Fi switch to ${targetSsid}`);
-        // Wait briefly for DHCP & Wi-Fi association
-        await new Promise((r) => setTimeout(r, 3000));
+      const ssids = (profile.ssids || []).map((s) => String(s || '').trim()).filter(Boolean);
+      if (ssids.length > 0) {
+        const visible = await getVisibleWifiSsids();
+        const visibleSet = new Set(visible.map((s) => s.toLowerCase()));
+        const orderedSsids = [
+          ...ssids.filter((s) => visibleSet.has(s.toLowerCase())),
+          ...ssids.filter((s) => !visibleSet.has(s.toLowerCase())),
+        ];
+        let joinedSsid = null;
+        for (const candidateSsid of orderedSsids) {
+          this.state.status = 'checking';
+          this.state.message = `Connecting to ${candidateSsid}...`;
+          try {
+            await connectWifiProfile(candidateSsid);
+          } catch (err) {
+            this.pushHistory(`Could not join ${candidateSsid}: ${err?.message || 'Unknown error'}`);
+            continue;
+          }
+          this.pushHistory(`Requested Wi-Fi switch to ${candidateSsid}`);
+          const associated = await waitForWifiAssociation(candidateSsid, 7000);
+          if (associated && associated.trim().toLowerCase() === candidateSsid.toLowerCase()) {
+            joinedSsid = associated;
+            break;
+          }
+          if (associated && ssids.some((s) => s.toLowerCase() === associated.trim().toLowerCase())) {
+            joinedSsid = associated;
+            break;
+          }
+        }
+        if (!joinedSsid) {
+          const currentSsid = await getCurrentWifiSsid();
+          const currentMatched =
+            currentSsid &&
+            ssids.some((s) => s.toLowerCase() === currentSsid.trim().toLowerCase());
+          if (!currentMatched) {
+            const targetLabel = profile.label || ssids[0];
+            this.state.status = 'error';
+            this.state.message = `Could not join ${targetLabel} (network may be out of range)`;
+            this.pushHistory(`Could not join ${targetLabel} (network may be out of range)`);
+            return this.getPublicStatus();
+          }
+        }
       }
       this.lastAuthFailureAt = 0;
-      return this._runCheck({ force: true });
+      return this._runCheck({ force: true, skipAutoJoin: true });
     };
 
     while (this.inFlight) {
@@ -786,7 +841,7 @@ class CampusNetManager {
     return task;
   }
 
-  async _runCheck({ force }) {
+  async _runCheck({ force, skipAutoJoin = false }) {
     const cfg = loadConfig();
     let ssid = await getCurrentWifiSsid();
     let matched = this.matchProfile(cfg, ssid);
@@ -801,36 +856,57 @@ class CampusNetManager {
       return this.getPublicStatus();
     }
 
-    if (!ssid && (cfg.enabled || force) && (force || Date.now() - this.lastAutoJoinAt >= 45_000)) {
+    if (
+      !ssid &&
+      !skipAutoJoin &&
+      (cfg.enabled || force) &&
+      (force || Date.now() - this.lastAutoJoinAt >= 15_000)
+    ) {
       const visible = await getVisibleWifiSsids();
       const visibleSet = new Set(visible.map((s) => s.toLowerCase()));
-      let targetSsid = null;
+      const candidates = [];
+      const seenCandidates = new Set();
       for (const p of cfg.profiles) {
         if (p.enabled === false) continue;
         for (const candidate of p.ssids || []) {
           const clean = String(candidate || '').trim();
-          if (clean && visibleSet.has(clean.toLowerCase())) {
-            targetSsid = clean;
-            break;
+          const key = clean.toLowerCase();
+          if (clean && !seenCandidates.has(key) && visibleSet.has(key)) {
+            seenCandidates.add(key);
+            candidates.push(clean);
           }
         }
-        if (targetSsid) break;
+      }
+      // If WLAN scan returned empty (e.g. radio still scanning after wake), try saved
+      // campus profile SSIDs directly only when forced; otherwise wait for the next tick.
+      if (candidates.length === 0 && visible.length === 0 && force) {
+        for (const p of cfg.profiles) {
+          if (p.enabled === false) continue;
+          for (const candidate of p.ssids || []) {
+            const clean = String(candidate || '').trim();
+            const key = clean.toLowerCase();
+            if (clean && !seenCandidates.has(key)) {
+              seenCandidates.add(key);
+              candidates.push(clean);
+            }
+          }
+        }
       }
 
-      if (targetSsid) {
+      for (const targetSsid of candidates) {
         this.lastAutoJoinAt = Date.now();
         this.state.status = 'checking';
         this.state.message = `Connecting to ${targetSsid}...`;
         try {
           await connectWifiProfile(targetSsid);
           this.pushHistory(`Auto-joining ${targetSsid}`);
-          await new Promise((r) => setTimeout(r, 3500));
-          ssid = await getCurrentWifiSsid();
+          ssid = await waitForWifiAssociation(targetSsid, 7000);
           matched = this.matchProfile(cfg, ssid);
           this.state.ssid = ssid;
           this.state.matchedProfileId = matched ? matched.id : null;
           this.state.matchedProfileLabel = matched ? matched.label : null;
           this.state.lastCheckedAt = new Date().toISOString();
+          if (ssid) break;
         } catch (err) {
           this.pushHistory(`Auto-join failed for ${targetSsid}: ${err?.message || 'Unknown error'}`);
         }
@@ -854,6 +930,13 @@ class CampusNetManager {
         : ssid
           ? `Online (${ssid})`
           : 'Online';
+      return this.getPublicStatus();
+    }
+
+    // Never submit saved campus credentials to an unknown/non-campus network, even on force: true
+    if (!matched) {
+      this.state.status = 'idle';
+      this.state.message = `Not on a configured campus Wi-Fi profile (${ssid || 'none'})`;
       return this.getPublicStatus();
     }
 
@@ -937,6 +1020,26 @@ class CampusNetManager {
       this.checkAndSignIn().catch(() => {});
     }, interval);
     this.timer.unref?.();
+
+    let lastHeartbeatAt = Date.now();
+    this.wakeTimer = setInterval(() => {
+      const now = Date.now();
+      const gap = now - lastHeartbeatAt;
+      lastHeartbeatAt = now;
+      // Wall-clock jump > 12s indicates laptop just resumed from sleep/hibernate/lid-open
+      if (gap > 12000) {
+        this.lastAutoJoinAt = 0;
+        this.lastAuthFailureAt = 0;
+        this.pushHistory('Laptop resumed — checking campus Wi-Fi');
+        setTimeout(() => {
+          this.checkAndSignIn({ force: false }).catch(() => {});
+        }, 1800).unref?.();
+        setTimeout(() => {
+          this.checkAndSignIn({ force: false }).catch(() => {});
+        }, 7000).unref?.();
+      }
+    }, 5000);
+    this.wakeTimer.unref?.();
   }
 }
 

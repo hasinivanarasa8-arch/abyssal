@@ -28,6 +28,7 @@ const files = [
   'js/speed.js',
   'js/recurring.js',
   'js/calendar.js',
+  'js/attendance.js',
   'js/spotify.js',
   'js/app.js',
   'js/campus-net.js',

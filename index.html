@@ -7,7 +7,7 @@
   <link rel="icon" href="abyssal-icon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..600;1,9..40,400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..600;1,9..40,400&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/abyssal.css" />
 </head>
 <body data-view="tasks">
@@ -15,6 +15,7 @@
   <div class="ocean-stage" aria-hidden="true">
     <div class="ocean-photo ocean-photo--tasks"></div>
     <div class="ocean-photo ocean-photo--calendar"></div>
+    <div class="ocean-photo ocean-photo--attendance"></div>
     <div class="ocean-photo ocean-photo--timer"></div>
     <div class="ocean-photo ocean-photo--speed"></div>
     <div class="ocean-gradient-overlay"></div>
@@ -41,14 +42,83 @@
         <span id="liveTimerChipText">00:00</span>
       </button>
 
-      <nav class="corner-dock" aria-label="Views">
-        <button type="button" class="dock-tab is-active" data-nav="tasks">Tasks</button>
-        <button type="button" class="dock-tab" data-nav="calendar">Calendar</button>
-        <button type="button" class="dock-tab" data-nav="timer">Timer</button>
-        <button type="button" class="dock-tab" data-nav="speed">Speed</button>
-      </nav>
+      <button
+        type="button"
+        id="navMenuBtn"
+        class="nav-menu-trigger"
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+        aria-controls="navMenuPanel"
+        aria-haspopup="true"
+      >
+        <svg class="nav-menu-glyph" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <g class="nav-glyph-orbit">
+            <path d="M5.2 4.8A7.2 7.2 0 0 1 15.2 5.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+            <path d="M14.8 15.2A7.2 7.2 0 0 1 4.8 14.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" />
+            <circle cx="16.4" cy="10" r="1.05" fill="currentColor" opacity="0.65" />
+            <circle cx="3.6" cy="10" r="1.05" fill="currentColor" opacity="0.65" />
+          </g>
+          <circle class="nav-glyph-core" cx="10" cy="10" r="2.1" fill="currentColor" />
+          <g class="nav-glyph-close">
+            <path d="M6.4 6.4L13.6 13.6M13.6 6.4L6.4 13.6" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+          </g>
+        </svg>
+        <span id="navMenuDot" class="nav-menu-dot" hidden aria-hidden="true"></span>
+      </button>
     </div>
   </header>
+
+  <!-- Floating right-side pelagic navigation menu -->
+  <div id="navMenuBackdrop" class="nav-menu-backdrop" hidden></div>
+  <nav id="navMenuPanel" class="nav-menu-panel" aria-label="Views" hidden>
+    <button type="button" class="nav-menu-item is-active" data-nav="tasks">
+      <svg class="nav-item-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.4" />
+        <path d="M6.8 10.2l2.2 2.2 4.3-4.6" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="nav-item-label">Tasks</span>
+      <span class="nav-item-active-dot" aria-hidden="true"></span>
+    </button>
+
+    <button type="button" class="nav-menu-item" data-nav="calendar">
+      <svg class="nav-item-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <rect x="3.2" y="4.5" width="13.6" height="12.3" rx="2.5" stroke="currentColor" stroke-width="1.4" />
+        <path d="M3.5 8.6h13M7 2.8v2.8M13 2.8v2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      </svg>
+      <span class="nav-item-label">Calendar</span>
+      <span class="nav-item-active-dot" aria-hidden="true"></span>
+    </button>
+
+    <button type="button" class="nav-menu-item" data-nav="attendance">
+      <svg class="nav-item-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <rect x="3.4" y="3.4" width="5.2" height="5.2" rx="1.4" stroke="currentColor" stroke-width="1.4" />
+        <rect x="11.4" y="3.4" width="5.2" height="5.2" rx="1.4" stroke="currentColor" stroke-width="1.4" />
+        <rect x="3.4" y="11.4" width="5.2" height="5.2" rx="1.4" stroke="currentColor" stroke-width="1.4" />
+        <path d="M11.6 14l1.7 1.7 3.3-3.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="nav-item-label">Attendance<span id="attendanceNavDot" class="dock-tab-dot" hidden aria-hidden="true"></span></span>
+      <span class="nav-item-active-dot" aria-hidden="true"></span>
+    </button>
+
+    <button type="button" class="nav-menu-item" data-nav="timer">
+      <svg class="nav-item-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="11" r="6.5" stroke="currentColor" stroke-width="1.4" />
+        <path d="M10 7.6V11l2.4 1.6M8 2.8h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="nav-item-label">Timer</span>
+      <span class="nav-item-active-dot" aria-hidden="true"></span>
+    </button>
+
+    <button type="button" class="nav-menu-item" data-nav="speed">
+      <svg class="nav-item-icon" width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M3.6 13.8a6.8 6.8 0 1 1 12.8 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        <path d="M10 12.4l3.2-3.8" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+        <circle cx="10" cy="12.6" r="1.2" fill="currentColor" />
+      </svg>
+      <span class="nav-item-label">Speed</span>
+      <span class="nav-item-active-dot" aria-hidden="true"></span>
+    </button>
+  </nav>
 
   <main class="main-shell">
     <!-- ==================== VIEW 1: TASKS ==================== -->
@@ -110,20 +180,26 @@
         </div>
       </div>
 
-      <!-- Open task list -->
-      <div id="taskList" class="task-list" aria-live="polite"></div>
+      <!-- Scrollable task list region -->
+      <div id="tasksScroll" class="tasks-scroll">
+        <!-- Open task list -->
+        <div id="taskList" class="task-list" aria-live="polite"></div>
 
-      <!-- Empty state -->
-      <div id="taskEmptyState" class="empty-state" hidden>
-        <p id="emptyStateTitle" class="empty-title">Calm waters ahead</p>
-        <p id="emptyStateDesc" class="empty-desc">Add your first task above.</p>
+        <!-- Empty state -->
+        <div id="taskEmptyState" class="empty-state" hidden>
+          <p id="emptyStateTitle" class="empty-title">Calm waters ahead</p>
+          <p id="emptyStateDesc" class="empty-desc">Add your first task above.</p>
+        </div>
       </div>
     </section>
 
     <!-- ==================== VIEW 2: CALENDAR ==================== -->
     <section id="view-calendar" class="view view--calendar" aria-label="Calendar" hidden></section>
 
-    <!-- ==================== VIEW 3: TIMER & STOPWATCH ==================== -->
+    <!-- ==================== VIEW 3: ATTENDANCE ==================== -->
+    <section id="view-attendance" class="view view--attendance" aria-label="Attendance" hidden></section>
+
+    <!-- ==================== VIEW 4: TIMER & STOPWATCH ==================== -->
     <section id="view-timer" class="view view--timer" aria-label="Timer and Stopwatch" hidden>
       <h1 id="timerViewTitle" class="sr-only">Timer</h1>
 
@@ -208,7 +284,7 @@
       <section class="spotify-card" id="spotifyPlayerCard" aria-label="Spotify focus player"></section>
     </section>
 
-    <!-- ==================== VIEW 4: SPEED ==================== -->
+    <!-- ==================== VIEW 5: SPEED ==================== -->
     <section id="view-speed" class="view view--speed" aria-label="Network speed" hidden>
       <div class="speed-clean">
         <p class="speed-kicker">Internet speed</p>
@@ -408,7 +484,28 @@
     <p id="campusNetNote" class="campus-note">Credentials are encrypted locally with Windows DPAPI in AppData — never stored inside this repository.</p>
   </div>
 
+  <div id="attendanceModalBackdrop" class="modal-backdrop" hidden></div>
+  <div id="attendanceModal" class="att-modal" role="dialog" aria-modal="true" aria-labelledby="attModalTitle" hidden></div>
+
   <div id="abyssalTimePopover" class="abyssal-tp-popover" role="dialog" aria-label="Select time" hidden></div>
+  <div id="timerAlarmBanner" class="timer-alarm-banner" role="alertdialog" aria-live="assertive" aria-labelledby="timerAlarmTitle" hidden>
+    <div class="timer-alarm-info">
+      <span class="timer-alarm-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+          <path d="M10 3.2a4.6 4.6 0 0 0-4.6 4.6v2.6c0 .8-.3 1.6-.9 2.2l-.7.7h12.4l-.7-.7c-.6-.6-.9-1.4-.9-2.2V7.8A4.6 4.6 0 0 0 10 3.2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+          <path d="M8.1 15.3a2.1 2.1 0 0 0 3.8 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </span>
+      <div class="timer-alarm-text">
+        <div id="timerAlarmTitle" class="timer-alarm-title">Timer finished</div>
+        <div id="timerAlarmSub" class="timer-alarm-sub">Focus session complete</div>
+      </div>
+    </div>
+    <div class="timer-alarm-actions">
+      <button type="button" id="timerAlarmSnoozeBtn" class="timer-alarm-btn timer-alarm-btn--ghost">+5m</button>
+      <button type="button" id="timerAlarmDismissBtn" class="timer-alarm-btn timer-alarm-btn--primary">Dismiss</button>
+    </div>
+  </div>
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <script src="vendor/three.min.js"></script>
@@ -435,6 +532,7 @@
   <script src="js/speed.js"></script>
   <script src="js/recurring.js"></script>
   <script src="js/calendar.js"></script>
+  <script src="js/attendance.js"></script>
   <script src="js/spotify.js"></script>
   <script src="js/app.js"></script>
   <script src="js/campus-net.js"></script>

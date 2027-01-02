@@ -16,7 +16,7 @@ If WScript.Arguments.Count > 0 Then
       rawHash = "#" & rawHash
     End If
     Select Case rawHash
-      Case "#tasks", "#calendar", "#timer", "#speed"
+      Case "#tasks", "#calendar", "#attendance", "#timer", "#speed"
         hashArg = rawHash
       Case Else
         hashArg = "#tasks"
@@ -47,9 +47,27 @@ Function IsServerUp()
   On Error GoTo 0
 End Function
 
+Function ResolveNodeExe()
+  Dim pf, pf86, lad, candidate
+  pf = shell.ExpandEnvironmentStrings("%ProgramFiles%")
+  pf86 = shell.ExpandEnvironmentStrings("%ProgramFiles(x86)%")
+  lad = shell.ExpandEnvironmentStrings("%LocalAppData%")
+  For Each candidate In Array( _
+    pf & "\nodejs\node.exe", _
+    pf86 & "\nodejs\node.exe", _
+    lad & "\Programs\nodejs\node.exe" _
+  )
+    If fso.FileExists(candidate) Then
+      ResolveNodeExe = """" & candidate & """"
+      Exit Function
+    End If
+  Next
+  ResolveNodeExe = "node"
+End Function
+
 If Not IsServerUp() Then
   shell.CurrentDirectory = rootDir
-  shell.Run "node """ & serverScript & """", 0, False
+  shell.Run ResolveNodeExe() & " """ & serverScript & """", 0, False
 
   Dim attempt
   For attempt = 1 To 25

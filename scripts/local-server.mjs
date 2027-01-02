@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { campusNet } from './campus-net.mjs';
-import { getMediaState, sendMediaControl, launchSpotify, resolveSpotifyOembed, stopMediaWorker } from './media-bridge.mjs';
+import { getMediaState, sendMediaControl, launchSpotify, resolveSpotifyOembed, getLocalSpotifyPlaylists, sendSystemNotification, warmMediaWorker, stopMediaWorker } from './media-bridge.mjs';
 
 const HOST = '127.0.0.1';
 const PORT = 4173;
@@ -16,6 +16,7 @@ const STRICT_LOCAL_ORIGINS = new Set([
   `http://localhost:${PORT}`,
   'http://tauri.localhost',
   'https://tauri.localhost',
+  'tauri://localhost',
 ]);
 const ALLOWED_STATIC_FILES = new Set(['index.html', 'abyssal-icon.ico']);
 const ALLOWED_STATIC_PREFIXES = ['css/', 'js/', 'vendor/'];
@@ -95,41 +96,21 @@ function normalizeStaticRelPath(pathname) {
 
 function isStrictLocalOrigin(req) {
   const origin = req.headers.origin;
-  if (!origin) return true;
-  return STRICT_LOCAL_ORIGINS.has(origin);
+  if (origin) return STRICT_LOCAL_ORIGINS.has(origin);
+  const fetchSite = String(req.headers['sec-fetch-site'] || '').trim().toLowerCase();
+  return fetchSite !== 'cross-site';
 }
 
-function isLocalAppOrigin(req) {
-  return isStrictLocalOrigin(req) || req.headers.origin === 'null';
+function hasJsonContentType(req) {
+  const ct = String(req.headers['content-type'] || '').trim().toLowerCase();
+  return ct === 'application/json' || ct.startsWith('application/json;');
 }
 
-function redactCampusStatusForNullOrigin(status) {
-  if (!status || typeof status !== 'object') return status;
-  const config =
-    status.config && typeof status.config === 'object'
-      ? {
-          ...status.config,
-          sharedUsername: '',
-          profiles: Array.isArray(status.config.profiles)
-            ? status.config.profiles.map((p) =>
-                p && typeof p === 'object' ? { ...p, username: '', portalUrl: '' } : p
-              )
-            : [],
-        }
-      : status.config;
-  return {
-    ...status,
-    history: [],
-    config,
-  };
-}
-
-function setCorsHeaders(req, res, allowNullOrigin = false) {
+function setCorsHeaders(req, res) {
   const headers = { Vary: 'Origin' };
   const origin = req.headers.origin;
-  const allowed = allowNullOrigin ? isLocalAppOrigin(req) : isStrictLocalOrigin(req);
-  if (origin && allowed) {
-    headers['Access-Control-Allow-Origin'] = origin === 'null' ? '*' : origin;
+  if (origin && STRICT_LOCAL_ORIGINS.has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
     headers['Access-Control-Allow-Headers'] = 'Content-Type';
   }
@@ -190,7 +171,11 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/health') {
-    const cors = setCorsHeaders(req, res, true);
+    const cors = setCorsHeaders(req, res);
+    if (!isStrictLocalOrigin(req)) {
+      sendJson(res, 403, { error: 'Forbidden origin' }, cors);
+      return;
+    }
     if (req.method === 'OPTIONS') {
       res.writeHead(204, { 'Cache-Control': 'no-store', ...cors });
       res.end();
@@ -205,7 +190,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/inbox') {
-    const cors = setCorsHeaders(req, res, false);
+    const cors = setCorsHeaders(req, res);
     if (!isStrictLocalOrigin(req)) {
       sendJson(res, 403, { error: 'Forbidden origin' }, cors);
       return;
@@ -224,7 +209,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/inbox/clear') {
-    const cors = setCorsHeaders(req, res, false);
+    const cors = setCorsHeaders(req, res);
     if (!isStrictLocalOrigin(req)) {
       sendJson(res, 403, { error: 'Forbidden origin' }, cors);
       return;
@@ -235,6 +220,10 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (req.method === 'POST') {
+      if (!hasJsonContentType(req)) {
+        sendJson(res, 415, { error: 'Content-Type must be application/json' }, cors);
+        return;
+      }
       readJsonBody(req)
         .then((body) => {
           const current = readInbox();
@@ -264,11 +253,8 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname.startsWith('/api/campus-net/')) {
-    const allowNullOrigin =
-      pathname === '/api/campus-net/status' || pathname === '/api/campus-net/connect';
-    const cors = setCorsHeaders(req, res, allowNullOrigin);
-    const originAllowed = allowNullOrigin ? isLocalAppOrigin(req) : isStrictLocalOrigin(req);
-    if (!originAllowed) {
+    const cors = setCorsHeaders(req, res);
+    if (!isStrictLocalOrigin(req)) {
       sendJson(res, 403, { error: 'Forbidden origin' }, cors);
       return;
     }
@@ -291,19 +277,16 @@ const server = http.createServer((req, res) => {
     if (req.method === 'GET' && pathname === '/api/campus-net/status') {
       campusNet
         .getPublicStatus()
-        .then((status) =>
-          sendJson(
-            res,
-            200,
-            req.headers.origin === 'null' ? redactCampusStatusForNullOrigin(status) : status,
-            cors
-          )
-        )
+        .then((status) => sendJson(res, 200, status, cors))
         .catch((err) => sendJson(res, 500, { error: err?.message || 'Status error' }, cors));
       return;
     }
 
     if (req.method === 'POST' && pathname === '/api/campus-net/config') {
+      if (!hasJsonContentType(req)) {
+        sendJson(res, 415, { error: 'Content-Type must be application/json' }, cors);
+        return;
+      }
       readJsonBody(req)
         .then((body) => campusNet.updateConfig(body))
         .then((status) => sendJson(res, 200, status, cors))
@@ -312,20 +295,17 @@ const server = http.createServer((req, res) => {
     }
 
     if (req.method === 'POST' && pathname === '/api/campus-net/connect') {
+      if (!hasJsonContentType(req)) {
+        sendJson(res, 415, { error: 'Content-Type must be application/json' }, cors);
+        return;
+      }
       readJsonBody(req)
         .then((body) =>
           body && body.profileId
             ? campusNet.switchAndSignIn(body.profileId)
             : campusNet.checkAndSignIn({ force: true })
         )
-        .then((status) =>
-          sendJson(
-            res,
-            200,
-            req.headers.origin === 'null' ? redactCampusStatusForNullOrigin(status) : status,
-            cors
-          )
-        )
+        .then((status) => sendJson(res, 200, status, cors))
         .catch((err) => sendJson(res, 500, { error: err?.message || 'Connect failed' }, cors));
       return;
     }
@@ -343,8 +323,8 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname.startsWith('/api/media/')) {
-    const cors = setCorsHeaders(req, res, true);
-    if (!isLocalAppOrigin(req)) {
+    const cors = setCorsHeaders(req, res);
+    if (!isStrictLocalOrigin(req)) {
       sendJson(res, 403, { error: 'Forbidden origin' }, cors);
       return;
     }
@@ -363,6 +343,15 @@ const server = http.createServer((req, res) => {
       return;
     }
 
+    if (req.method === 'GET' && pathname === '/api/media/playlists') {
+      const refresh = reqUrl.searchParams.get('refresh') === '1';
+      Promise.resolve()
+        .then(() => getLocalSpotifyPlaylists({ refresh }))
+        .then((data) => sendJson(res, 200, data, cors))
+        .catch((err) => sendJson(res, 500, { error: err?.message || 'Failed to load playlists' }, cors));
+      return;
+    }
+
     if (req.method === 'GET' && pathname === '/api/media/oembed') {
       const targetUrl = reqUrl.searchParams.get('url');
       if (!targetUrl || !targetUrl.trim()) {
@@ -377,6 +366,10 @@ const server = http.createServer((req, res) => {
     }
 
     if (req.method === 'POST' && pathname === '/api/media/control') {
+      if (!hasJsonContentType(req)) {
+        sendJson(res, 415, { error: 'Content-Type must be application/json' }, cors);
+        return;
+      }
       readJsonBody(req)
         .then((body) => sendMediaControl(body))
         .then((state) => sendJson(res, 200, state, cors))
@@ -393,6 +386,37 @@ const server = http.createServer((req, res) => {
     }
 
     sendJson(res, 404, { error: 'Not found' }, cors);
+    return;
+  }
+
+  if (pathname === '/api/notify') {
+    const cors = setCorsHeaders(req, res);
+    if (!isStrictLocalOrigin(req)) {
+      sendJson(res, 403, { error: 'Forbidden origin' }, cors);
+      return;
+    }
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { 'Cache-Control': 'no-store', ...cors });
+      res.end();
+      return;
+    }
+    if (req.method === 'POST') {
+      if (!hasJsonContentType(req)) {
+        sendJson(res, 415, { error: 'Content-Type must be application/json' }, cors);
+        return;
+      }
+      readJsonBody(req)
+        .then(
+          (body) =>
+            Promise.resolve()
+              .then(() => sendSystemNotification(body && typeof body === 'object' ? body : {}))
+              .then((result) => sendJson(res, 200, result, cors))
+              .catch((err) => sendJson(res, 500, { error: err?.message || 'Notification failed' }, cors)),
+          (err) => sendJson(res, 400, { error: err?.message || 'Invalid JSON body' }, cors)
+        );
+      return;
+    }
+    sendJson(res, 405, { error: 'Method not allowed' }, cors);
     return;
   }
 
@@ -470,6 +494,8 @@ server.on('error', (err) => {
 server.listen(PORT, HOST, () => {
   console.log(`Abyssal local server listening on http://${HOST}:${PORT}`);
   campusNet.startWatcher();
+  warmMediaWorker();
+  getLocalSpotifyPlaylists().catch(() => {});
 });
 
 let shuttingDown = false;

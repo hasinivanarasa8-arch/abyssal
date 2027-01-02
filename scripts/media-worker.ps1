@@ -270,8 +270,38 @@ namespace AbyssalCoreAudio
         private const int CLSCTX_ALL = 23;
         private const uint WM_APPCOMMAND = 0x0319;
         private const int APPCOMMAND_MEDIA_PLAY_PAUSE = 14;
+        private const uint TH32CS_SNAPPROCESS = 0x00000002;
+        private static readonly IntPtr INVALID_HANDLE_VALUE = new IntPtr(-1);
         private static readonly Guid IID_IAudioSessionManager2 = new Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F");
         private static readonly Guid IID_IAudioEndpointVolume = new Guid("5CDF2C82-841E-4546-9722-0CF74078229A");
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct PROCESSENTRY32W
+        {
+            public uint dwSize;
+            public uint cntUsage;
+            public uint th32ProcessID;
+            public IntPtr th32DefaultHeapID;
+            public uint th32ModuleID;
+            public uint cntThreads;
+            public uint th32ParentProcessID;
+            public int pcPriClassBase;
+            public uint dwFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+            public string szExeFile;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool Process32FirstW(IntPtr hSnapshot, ref PROCESSENTRY32W lppe);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool Process32NextW(IntPtr hSnapshot, ref PROCESSENTRY32W lppe);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr hObject);
 
         [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = false)]
         public static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
@@ -313,13 +343,22 @@ namespace AbyssalCoreAudio
         private static HashSet<uint> GetSpotifyPids()
         {
             var pids = new HashSet<uint>();
-            Process[] procs = null;
+            IntPtr snap = IntPtr.Zero;
             try
             {
-                procs = Process.GetProcessesByName("Spotify");
-                foreach (var p in procs)
+                snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+                if (snap == IntPtr.Zero || snap == INVALID_HANDLE_VALUE) return pids;
+                var entry = new PROCESSENTRY32W();
+                entry.dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32W));
+                if (Process32FirstW(snap, ref entry))
                 {
-                    try { pids.Add((uint)p.Id); } catch { }
+                    do
+                    {
+                        if (string.Equals(entry.szExeFile, "Spotify.exe", StringComparison.OrdinalIgnoreCase))
+                        {
+                            pids.Add(entry.th32ProcessID);
+                        }
+                    } while (Process32NextW(snap, ref entry));
                 }
             }
             catch
@@ -327,12 +366,9 @@ namespace AbyssalCoreAudio
             }
             finally
             {
-                if (procs != null)
+                if (snap != IntPtr.Zero && snap != INVALID_HANDLE_VALUE)
                 {
-                    foreach (var p in procs)
-                    {
-                        try { p.Dispose(); } catch { }
-                    }
+                    CloseHandle(snap);
                 }
             }
             return pids;
@@ -598,8 +634,53 @@ namespace AbyssalCoreAudio
 '@
 
 try {
-    Add-Type -TypeDefinition $coreAudioCode -Language CSharp -ErrorAction Stop | Out-Null
-    $script:coreAudioReady = $true
+    if (-not [string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
+        $cacheDir = Join-Path $env:LOCALAPPDATA 'Abyssal'
+        if (-not (Test-Path -LiteralPath $cacheDir)) {
+            New-Item -ItemType Directory -Path $cacheDir -Force | Out-Null
+        }
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            $hashBytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($coreAudioCode))
+            $hashHex = ([System.BitConverter]::ToString($hashBytes)).Replace('-', '').Substring(0, 12).ToLowerInvariant()
+        } finally {
+            $sha.Dispose()
+        }
+        $dllPath = Join-Path $cacheDir ("AbyssalCoreAudio-" + $hashHex + ".dll")
+        if (Test-Path -LiteralPath $dllPath) {
+            try {
+                Add-Type -Path $dllPath -ErrorAction Stop | Out-Null
+                $script:coreAudioReady = $true
+            } catch {
+                Remove-Item -LiteralPath $dllPath -Force -ErrorAction SilentlyContinue
+                $script:coreAudioReady = $false
+            }
+        }
+        if (-not $script:coreAudioReady) {
+            $tmpDll = Join-Path $cacheDir ("AbyssalCoreAudio-" + $hashHex + "." + $PID + ".tmp.dll")
+            try {
+                Add-Type -TypeDefinition $coreAudioCode -Language CSharp -OutputAssembly $tmpDll -ErrorAction Stop | Out-Null
+                try {
+                    if (-not (Test-Path -LiteralPath $dllPath)) {
+                        Move-Item -LiteralPath $tmpDll -Destination $dllPath -Force -ErrorAction Stop
+                    } else {
+                        Remove-Item -LiteralPath $tmpDll -Force -ErrorAction SilentlyContinue
+                    }
+                    Add-Type -Path $dllPath -ErrorAction Stop | Out-Null
+                } catch {
+                    Add-Type -Path $tmpDll -ErrorAction Stop | Out-Null
+                }
+                $script:coreAudioReady = $true
+            } catch {
+                Remove-Item -LiteralPath $tmpDll -Force -ErrorAction SilentlyContinue
+                Add-Type -TypeDefinition $coreAudioCode -Language CSharp -ErrorAction Stop | Out-Null
+                $script:coreAudioReady = $true
+            }
+        }
+    } else {
+        Add-Type -TypeDefinition $coreAudioCode -Language CSharp -ErrorAction Stop | Out-Null
+        $script:coreAudioReady = $true
+    }
 } catch {
     $script:coreAudioReady = $false
 }
@@ -762,11 +843,11 @@ function Get-ThumbnailDataUrl {
     if ($ArtKey -eq $script:lastArtKey -and $null -ne $script:lastArtDataUrl) {
         return $script:lastArtDataUrl
     }
+    if ($ArtKey -ne $script:lastArtKey) {
+        $script:lastArtKey = ''
+        $script:lastArtDataUrl = $null
+    }
     if ($null -eq $Props -or $null -eq $Props.Thumbnail -or $null -eq $script:asStreamMethod) {
-        if ($ArtKey -ne $script:lastArtKey) {
-            $script:lastArtKey = ''
-            $script:lastArtDataUrl = $null
-        }
         return $null
     }
 
@@ -1063,6 +1144,8 @@ function Get-MediaStatePayload {
     $mgr = Get-SessionManager
 
     if ($null -eq $mgr) {
+        $script:lastArtKey = ''
+        $script:lastArtDataUrl = $null
         return [ordered]@{
             id = $RequestId
             ok = $true
@@ -1089,6 +1172,8 @@ function Get-MediaStatePayload {
 
     $picked = Get-BestSession -Mgr $mgr
     if ($null -eq $picked -or $null -eq $picked.session) {
+        $script:lastArtKey = ''
+        $script:lastArtDataUrl = $null
         return [ordered]@{
             id = $RequestId
             ok = $true
@@ -1168,7 +1253,8 @@ function Get-MediaStatePayload {
     } catch {}
 
     $artKey = "$appId|$title|$artist|$album"
-    $artDataUrl = Get-ThumbnailDataUrl -Props $props -ArtKey $artKey
+    $artUnchanged = ($artKey -eq $script:lastArtKey -and $null -ne $script:lastArtDataUrl)
+    $artDataUrl = if ($artUnchanged) { $null } else { Get-ThumbnailDataUrl -Props $props -ArtKey $artKey }
 
     return [ordered]@{
         id = $RequestId
@@ -1183,6 +1269,7 @@ function Get-MediaStatePayload {
         artist = $artist
         album = $album
         artDataUrl = $artDataUrl
+        artUnchanged = $artUnchanged
         isPlaying = $isPlaying
         progressMs = $posMs
         durationMs = $durationMs
@@ -1194,9 +1281,22 @@ function Get-MediaStatePayload {
     }
 }
 
+$script:jsonSer = $null
+try {
+    Add-Type -AssemblyName System.Web.Extensions -ErrorAction Stop | Out-Null
+    $script:jsonSer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $script:jsonSer.MaxJsonLength = 4194304
+} catch {
+    $script:jsonSer = $null
+}
+
 function Write-JsonResponse {
     param($Payload)
-    $json = $Payload | ConvertTo-Json -Compress -Depth 5
+    if ($null -ne $script:jsonSer) {
+        $json = $script:jsonSer.Serialize($Payload)
+    } else {
+        $json = $Payload | ConvertTo-Json -Compress -Depth 5
+    }
     [Console]::Out.WriteLine($json)
     [Console]::Out.Flush()
 }

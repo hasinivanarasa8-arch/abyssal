@@ -18,6 +18,7 @@
     searchInput: document.getElementById('taskSearchInput'),
     sortSelect: document.getElementById('taskSortSelect'),
     clearCompletedBtn: document.getElementById('clearCompletedBtn'),
+    tasksScroll: document.getElementById('tasksScroll'),
     taskList: document.getElementById('taskList'),
     emptyState: document.getElementById('taskEmptyState'),
     emptyTitle: document.getElementById('emptyStateTitle'),
@@ -297,6 +298,7 @@
       notifyChange(changeMeta);
       return;
     }
+    const prevScrollTop = els.tasksScroll ? els.tasksScroll.scrollTop : 0;
     els.taskList.innerHTML = '';
 
     if (!visible.length) {
@@ -380,6 +382,9 @@
     }
 
     els.taskList.appendChild(frag);
+    if (els.tasksScroll && prevScrollTop > 0) {
+      els.tasksScroll.scrollTop = prevScrollTop;
+    }
     notifyChange(changeMeta);
   }
 
@@ -418,6 +423,7 @@
     searchQuery = '';
     if (els.searchInput) els.searchInput.value = '';
     saveTasks();
+    if (els.tasksScroll) els.tasksScroll.scrollTop = 0;
     render();
 
     els.titleInput.value = '';
@@ -481,6 +487,7 @@
       els.filterTabs.forEach((t) => t.classList.remove('is-active'));
       tab.classList.add('is-active');
       currentFilter = tab.dataset.filter;
+      if (els.tasksScroll) els.tasksScroll.scrollTop = 0;
       render();
     });
   });
@@ -488,6 +495,7 @@
   if (els.searchInput) {
     els.searchInput.addEventListener('input', () => {
       searchQuery = els.searchInput.value;
+      if (els.tasksScroll) els.tasksScroll.scrollTop = 0;
       render();
     });
   }
@@ -495,6 +503,7 @@
   if (els.sortSelect) {
     els.sortSelect.addEventListener('change', () => {
       sortMode = els.sortSelect.value;
+      if (els.tasksScroll) els.tasksScroll.scrollTop = 0;
       render();
     });
   }

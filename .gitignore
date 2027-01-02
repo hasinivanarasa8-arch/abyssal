@@ -10,6 +10,9 @@ Thumbs.db
 desktop.ini
 *.log
 
+# Local runtime data
+abyssal-inbox.json
+
 # Unused backup / scratch preview images (kept locally, not pushed)
 abyssal-preview.png
 abyssal-timer-preview.png

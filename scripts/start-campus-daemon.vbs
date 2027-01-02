@@ -29,11 +29,29 @@ Function IsServerUp()
   On Error GoTo 0
 End Function
 
+Function ResolveNodeExe()
+  Dim pf, pf86, lad, candidate
+  pf = shell.ExpandEnvironmentStrings("%ProgramFiles%")
+  pf86 = shell.ExpandEnvironmentStrings("%ProgramFiles(x86)%")
+  lad = shell.ExpandEnvironmentStrings("%LocalAppData%")
+  For Each candidate In Array( _
+    pf & "\nodejs\node.exe", _
+    pf86 & "\nodejs\node.exe", _
+    lad & "\Programs\nodejs\node.exe" _
+  )
+    If fso.FileExists(candidate) Then
+      ResolveNodeExe = """" & candidate & """"
+      Exit Function
+    End If
+  Next
+  ResolveNodeExe = "node"
+End Function
+
 If Not IsServerUp() Then
   If fso.FileExists(serverScript) Then
     On Error Resume Next
     shell.CurrentDirectory = rootDir
-    shell.Run "node """ & serverScript & """", 0, False
+    shell.Run ResolveNodeExe() & " """ & serverScript & """", 0, False
     Err.Clear
     On Error GoTo 0
   End If

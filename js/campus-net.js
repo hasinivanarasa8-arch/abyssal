@@ -34,19 +34,20 @@
   let bridgeAvailable = false;
   let lastStatus = null;
   let pollTimer = null;
-
-  function stopPolling() {
-    if (pollTimer !== null) {
-      clearInterval(pollTimer);
-      pollTimer = null;
-    }
-  }
+  let connectInFlight = false;
 
   function startPolling() {
     if (pollTimer !== null || !canReachLocalBridge()) return;
     pollTimer = setInterval(() => {
       if (!document.hidden) fetchStatus(false);
     }, 15000);
+  }
+
+  function syncProfileButtons() {
+    const disabled = !bridgeAvailable || connectInFlight;
+    modal.querySelectorAll('.campus-profile-row .campus-mini-btn').forEach((btn) => {
+      btn.disabled = disabled;
+    });
   }
 
   function renderProfiles(profiles) {
@@ -72,6 +73,7 @@
       swBtn.type = 'button';
       swBtn.className = 'campus-mini-btn';
       swBtn.textContent = 'Connect';
+      swBtn.disabled = !bridgeAvailable || connectInFlight;
       swBtn.addEventListener('click', () => triggerConnect(p.id));
 
       row.append(lbl, inp, swBtn);
@@ -112,29 +114,44 @@
       const res = await fetch(`${BRIDGE_BASE}/api/campus-net/status`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      const shouldHydrate = hydrateForm || (!lastStatus && !modal.hidden);
       bridgeAvailable = true;
-      if (checkNowBtn) checkNowBtn.disabled = false;
+      if (checkNowBtn) checkNowBtn.disabled = connectInFlight;
       if (saveBtn) saveBtn.disabled = false;
-      applyStatus(data, hydrateForm);
+      applyStatus(data, shouldHydrate);
+      syncProfileButtons();
       startPolling();
       return data;
     } catch {
       bridgeAvailable = false;
-      stopPolling();
+      startPolling();
       trigger.dataset.state = 'idle';
+      if (saveBtn) saveBtn.disabled = true;
+      syncProfileButtons();
       if (hydrateForm) {
         if (ssidEl) ssidEl.textContent = 'Local bridge inactive';
         if (msgEl) msgEl.textContent = 'Launch via Start-Abyssal-Local.bat to enable automatic sign-in';
-        if (checkNowBtn) checkNowBtn.disabled = true;
-        if (saveBtn) saveBtn.disabled = true;
       }
       return null;
     }
   }
 
   async function triggerConnect(profileId = null) {
-    if (!bridgeAvailable) return;
-    if (checkNowBtn) checkNowBtn.disabled = true;
+    if (connectInFlight) return;
+    if (!bridgeAvailable) {
+      await fetchStatus(false);
+      if (!bridgeAvailable) {
+        const offlineMsg =
+          'Local bridge offline — start Abyssal (Local) or Start-Abyssal-Local.bat';
+        if (msgEl) msgEl.textContent = offlineMsg;
+        if (window.showToast) window.showToast(offlineMsg);
+        return;
+      }
+    }
+    connectInFlight = true;
+    modal.querySelectorAll('.campus-mini-btn').forEach((btn) => {
+      btn.disabled = true;
+    });
     if (msgEl) {
       msgEl.textContent = profileId ? 'Switching Wi-Fi & checking portal...' : 'Checking portal...';
     }
@@ -153,7 +170,9 @@
       if (msgEl) msgEl.textContent = err?.message || 'Could not sign in';
       trigger.dataset.state = 'error';
     } finally {
+      connectInFlight = false;
       if (checkNowBtn) checkNowBtn.disabled = false;
+      syncProfileButtons();
     }
   }
 

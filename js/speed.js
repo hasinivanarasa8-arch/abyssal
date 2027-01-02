@@ -116,7 +116,7 @@
   }
 
   function animateCounter() {
-    displayedSpeed += (targetSpeed - displayedSpeed) * 0.18;
+    displayedSpeed += (targetSpeed - displayedSpeed) * 0.09;
     if (Math.abs(targetSpeed - displayedSpeed) < 0.05) {
       displayedSpeed = targetSpeed;
     }
@@ -150,6 +150,81 @@
     els.startBtn.setAttribute('aria-label', isRunning ? 'Stop speed test' : 'Start speed test');
     if (els.hint) els.hint.textContent = isRunning ? 'Stop test' : 'Run again';
     els.value.classList.toggle('is-testing', isRunning);
+    if (window.OceanFX && typeof window.OceanFX.setSpeedTesting === 'function') {
+      window.OceanFX.setSpeedTesting(Boolean(isRunning));
+    }
+  }
+
+  function createSpeedSmoother(phaseStart) {
+    const WINDOW_MS = 1600;
+    const MIN_ELAPSED_MS = 300;
+    const SETTLE_ELAPSED_MS = 450;
+    const MIN_WINDOW_SPAN_MS = 350;
+    const UPDATE_INTERVAL_MS = 250;
+    const HISTORY_STEP_MS = 50;
+
+    const history = [{ t: phaseStart, bytes: 0 }];
+    const samples = [];
+    let lastUpdateTime = phaseStart;
+    let ema = null;
+    let lastDisplayed = null;
+
+    function update(now, totalBytes) {
+      if (!Number.isFinite(now) || !Number.isFinite(totalBytes) || now <= phaseStart || totalBytes <= 0) {
+        return null;
+      }
+
+      const last = history[history.length - 1];
+      if (history.length > 1 && now - history[history.length - 2].t < HISTORY_STEP_MS) {
+        last.t = now;
+        last.bytes = totalBytes;
+      } else {
+        history.push({ t: now, bytes: totalBytes });
+      }
+      while (history.length > 2 && now - history[1].t >= WINDOW_MS) {
+        history.shift();
+      }
+
+      const elapsedMs = now - phaseStart;
+      if (elapsedMs < MIN_ELAPSED_MS || now - lastUpdateTime < UPDATE_INTERVAL_MS) {
+        return null;
+      }
+      lastUpdateTime = now;
+
+      const avgMbps = (totalBytes * 8) / (elapsedMs / 1000) / 1_000_000;
+      const oldest = history[0];
+      const spanMs = now - oldest.t;
+      const hasWindow = elapsedMs >= SETTLE_ELAPSED_MS && spanMs >= MIN_WINDOW_SPAN_MS;
+      const windowMbps = hasWindow
+        ? (Math.max(0, totalBytes - oldest.bytes) * 8) / (spanMs / 1000) / 1_000_000
+        : avgMbps;
+
+      if (hasWindow && Number.isFinite(windowMbps) && windowMbps > 0) {
+        samples.push(windowMbps);
+      }
+
+      const candidate = hasWindow ? windowMbps : avgMbps;
+      if (!Number.isFinite(candidate) || !Number.isFinite(avgMbps)) return null;
+
+      ema = ema === null ? candidate : ema * 0.8 + candidate * 0.2;
+      const rawDisplay = ema * 0.55 + avgMbps * 0.45;
+
+      let displayMbps = rawDisplay;
+      if (lastDisplayed !== null) {
+        const maxUp = Math.max(1.2, Math.max(lastDisplayed, rawDisplay) * 0.1);
+        const maxDown = Math.max(0.8, lastDisplayed * 0.08);
+        if (displayMbps > lastDisplayed + maxUp) {
+          displayMbps = lastDisplayed + maxUp;
+        } else if (displayMbps < lastDisplayed - maxDown) {
+          displayMbps = lastDisplayed - maxDown;
+        }
+      }
+
+      lastDisplayed = Math.max(0, displayMbps);
+      return lastDisplayed;
+    }
+
+    return { update, samples };
   }
 
   function summarizeDownload(samples, totalBytes, elapsedSec, fallbackMbps) {
@@ -274,8 +349,6 @@
     }
     const warmDur = Math.max(0.05, (performance.now() - warmStart) / 1000);
     const estMbps = (warmBytes * 8) / warmDur / 1_000_000;
-    setSpeedDisplay(estMbps);
-    if (els.detailDownload) els.detailDownload.textContent = `${formatMbps(estMbps)} Mbps`;
 
     const chunkBytes =
       provider.downloadChunkBytes ||
@@ -284,32 +357,24 @@
     const maxDownloadBytes = provider.maxDownloadBytes;
     const phaseStart = performance.now();
     let totalBytes = 0;
-    const samples = [];
-    let lastSampleTime = phaseStart;
-    let lastSampleBytes = 0;
-
-    const record = (n) => {
-      totalBytes += n;
-      const now = performance.now();
-      const elapsedWindow = (now - lastSampleTime) / 1000;
-      if (elapsedWindow >= 0.22) {
-        const instMbps = ((totalBytes - lastSampleBytes) * 8) / elapsedWindow / 1_000_000;
-        samples.push(instMbps);
-        const avgMbps =
-          (totalBytes * 8) / Math.max(0.05, (now - phaseStart) / 1000) / 1_000_000;
-        const blended = instMbps * 0.45 + avgMbps * 0.55;
-        setSpeedDisplay(blended);
-        if (els.detailDownload) els.detailDownload.textContent = `${formatMbps(blended)} Mbps`;
-        lastSampleTime = now;
-        lastSampleBytes = totalBytes;
-        setProgress(16 + Math.min(54, ((now - phaseStart) / testDurationMs) * 54));
-      }
-    };
+    const smoother = createSpeedSmoother(phaseStart);
 
     const phaseController = new AbortController();
     const abortPhase = () => phaseController.abort();
     if (signal.aborted) phaseController.abort();
     else signal.addEventListener('abort', abortPhase, { once: true });
+
+    const record = (n) => {
+      if (phaseController.signal.aborted) return;
+      totalBytes += n;
+      const now = performance.now();
+      const smoothed = smoother.update(now, totalBytes);
+      if (smoothed !== null) {
+        setSpeedDisplay(smoothed);
+        if (els.detailDownload) els.detailDownload.textContent = `${formatMbps(smoothed)} Mbps`;
+        setProgress(16 + Math.min(54, ((now - phaseStart) / testDurationMs) * 54));
+      }
+    };
 
     const workers = Array.from({ length: provider.workers }, async () => {
       while (
@@ -344,7 +409,7 @@
     }
 
     const totalDur = Math.max(0.1, (performance.now() - phaseStart) / 1000);
-    return summarizeDownload(samples, totalBytes, totalDur, estMbps);
+    return summarizeDownload(smoother.samples, totalBytes, totalDur, estMbps);
   }
 
   async function postSimpleUpload(url, payloadSize, signal, timeoutMs = 10000) {
@@ -439,9 +504,7 @@
       let opened = false;
       let phaseStart = 0;
       let totalBytes = 0;
-      let lastSampleTime = 0;
-      let lastSampleBytes = 0;
-      const samples = [];
+      let smoother = null;
       let minRttMs = null;
       let rttVarMs = null;
       const rttSamples = [];
@@ -467,7 +530,7 @@
           return;
         }
         const elapsedSec = Math.max(0.1, (performance.now() - phaseStart) / 1000);
-        const downMbps = summarizeDownload(samples, totalBytes, elapsedSec, 0);
+        const downMbps = summarizeDownload(smoother ? smoother.samples : [], totalBytes, elapsedSec, 0);
 
         let latency = handshakeMs != null ? Math.round(handshakeMs) : 0;
         if (minRttMs != null) {
@@ -520,7 +583,7 @@
         if (els.phase) els.phase.textContent = 'Testing download';
 
         phaseStart = performance.now();
-        lastSampleTime = phaseStart;
+        smoother = createSpeedSmoother(phaseStart);
         runTimer = setTimeout(() => {
           stopping = true;
           try {
@@ -554,18 +617,13 @@
         }
 
         const now = performance.now();
-        const elapsedWindow = (now - lastSampleTime) / 1000;
-        if (elapsedWindow >= 0.22) {
-          const instMbps = ((totalBytes - lastSampleBytes) * 8) / elapsedWindow / 1_000_000;
-          samples.push(instMbps);
-          const avgMbps =
-            (totalBytes * 8) / Math.max(0.05, (now - phaseStart) / 1000) / 1_000_000;
-          const blended = instMbps * 0.45 + avgMbps * 0.55;
-          setSpeedDisplay(blended);
-          if (els.detailDownload) els.detailDownload.textContent = `${formatMbps(blended)} Mbps`;
-          lastSampleTime = now;
-          lastSampleBytes = totalBytes;
-          setProgress(16 + Math.min(54, ((now - phaseStart) / durationMs) * 54));
+        if (smoother) {
+          const smoothed = smoother.update(now, totalBytes);
+          if (smoothed !== null) {
+            setSpeedDisplay(smoothed);
+            if (els.detailDownload) els.detailDownload.textContent = `${formatMbps(smoothed)} Mbps`;
+            setProgress(16 + Math.min(54, ((now - phaseStart) / durationMs) * 54));
+          }
         }
       };
 

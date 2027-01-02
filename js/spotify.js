@@ -8,11 +8,10 @@
   'use strict';
 
   const STORAGE_KEY = 'abyssal_spotify_v1';
-  const SAVED_PLAYLISTS_KEY = 'abyssal_sp_saved_v1';
   const PKCE_KEY = 'abyssal_sp_pkce';
   const LOCAL_ORIGIN = 'http://127.0.0.1:4173';
   const REDIRECT_URI = `${LOCAL_ORIGIN}/callback`;
-  const DEFAULT_CLIENT_ID = '326ca5ab348f475b984c6788d00903c3';
+  const DEFAULT_CLIENT_ID = '';
   const SPOTIFY_URI_RE = /^spotify:(track|album|playlist|artist|episode):[A-Za-z0-9]{10,40}$/i;
   const SCOPES = [
     'user-read-playback-state',
@@ -56,13 +55,6 @@
   }
 
   const FALLBACK_ART = artSvg('#0c4a8a', '#062148', '#010612', 30);
-
-  const CURATED_PLAYLISTS = [
-    { uri: 'spotify:playlist:37i9dQZF1DX8NTLI2TtZa6', title: 'Intense Studying', meta: 'Spotify · Focus playlist', thumb: '' },
-    { uri: 'spotify:playlist:37i9dQZF1DWZeKCadgRdKQ', title: 'Deep Focus', meta: 'Spotify · Focus playlist', thumb: '' },
-    { uri: 'spotify:playlist:37i9dQZF1DWWQRwui0ExPn', title: 'lofi beats', meta: 'Spotify · Study beats', thumb: '' },
-    { uri: 'spotify:playlist:37i9dQZF1DX4sWSpwq3LiO', title: 'Peaceful Piano', meta: 'Spotify · Piano focus', thumb: '' },
-  ];
 
   const DEMO_PLAYLISTS = [
     {
@@ -149,11 +141,9 @@
     nativeCanShuffle: false,
     nativeMuted: false,
     nativeDrawerOpen: false,
-    savedPlaylists: [],
-    addingLink: false,
-    addLinkError: '',
-    addLinkDraft: '',
-    showApiSetup: false,
+    nativePlaylists: [],
+    nativePlaylistsLoaded: false,
+    nativePlaylistsLoading: false,
   };
 
   let pollTimer = null;
@@ -164,6 +154,8 @@
   let pendingNativeUnmute = false;
   let nativeReqSeq = 0;
   let nativeAppliedSeq = 0;
+  let nativePlaylistsReqSeq = 0;
+  let nativePlaylistsRetryAfter = 0;
   let refreshPromise = null;
   let lastDeviceToastAt = 0;
   let lastPremiumToastAt = 0;
@@ -247,18 +239,6 @@
     return typeof uri === 'string' && SPOTIFY_URI_RE.test(uri.trim());
   }
 
-  function formatSpotifyMeta(type) {
-    const t = String(type || '').trim().toLowerCase();
-    const labels = {
-      playlist: 'Spotify · Playlist',
-      album: 'Spotify · Album',
-      track: 'Spotify · Track',
-      artist: 'Spotify · Artist',
-      episode: 'Spotify · Episode',
-    };
-    return labels[t] || 'Spotify · Saved';
-  }
-
   function sanitizeCoverImgUrl(url) {
     if (typeof url !== 'string') return '';
     const trimmed = url.trim();
@@ -287,53 +267,12 @@
     return '';
   }
 
-  function loadSavedPlaylists() {
-    try {
-      const raw = localStorage.getItem(SAVED_PLAYLISTS_KEY);
-      if (!raw) {
-        state.savedPlaylists = [];
-        return;
-      }
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) {
-        state.savedPlaylists = [];
-        return;
-      }
-      const seen = new Set();
-      const list = [];
-      for (const item of parsed) {
-        if (!item || typeof item !== 'object') continue;
-        const uri = String(item.uri || '').trim();
-        if (!isValidSpotifyUri(uri) || seen.has(uri)) continue;
-        seen.add(uri);
-        list.push({
-          uri,
-          title: String(item.title || '').trim() || 'Spotify Item',
-          meta: String(item.meta || '').trim() || 'Spotify · Saved',
-          thumb: sanitizeCoverImgUrl(item.thumb),
-        });
-      }
-      state.savedPlaylists = list;
-    } catch {
-      state.savedPlaylists = [];
-    }
-  }
-
-  function saveSavedPlaylists() {
-    try {
-      localStorage.setItem(SAVED_PLAYLISTS_KEY, JSON.stringify(state.savedPlaylists));
-    } catch {
-      /* ignore storage errors */
-    }
-  }
-
   function hasFocusedNativeInput() {
     const active = document.activeElement;
     if (!active) return false;
     return (
       active.id === 'spVolSlider' ||
-      active.id === 'spClientIdInput' ||
-      active.id === 'spAddLinkInput'
+      active.id === 'spClientIdInput'
     );
   }
 
@@ -392,7 +331,6 @@
     if (!cid) {
       state.setupError = 'Paste your Spotify Client ID first.';
       state.setupExpanded = true;
-      state.showApiSetup = true;
       render(true);
       toast('Enter a Spotify Client ID');
       return;
@@ -404,7 +342,6 @@
     if (window.location.origin !== LOCAL_ORIGIN || !window.crypto || !window.crypto.subtle) {
       state.setupError = 'Open Abyssal via Start-Abyssal-Local.bat (http://127.0.0.1:4173/#timer) to sign in with Spotify PKCE.';
       state.setupExpanded = true;
-      state.showApiSetup = true;
       render(true);
       toast('Launch via http://127.0.0.1:4173/#timer');
       return;
@@ -455,7 +392,6 @@
           if (res.status === 400 || res.status === 401) {
             clearTokens();
             state.setupExpanded = true;
-            state.showApiSetup = true;
             state.setupError = 'Spotify session expired. Sign in again to reconnect.';
             render(true);
             if (canUseNativeBridge() && state.isTimerViewActive) startPolling(false);
@@ -513,7 +449,6 @@
       if (!stored || stored.state !== returnedState || !auth.clientId) {
         history.replaceState(null, '', '/#timer');
         state.setupError = 'Sign-in verification failed. Please try connecting again.';
-        state.showApiSetup = true;
         toast('Spotify verification failed');
         return;
       }
@@ -535,7 +470,6 @@
 
         if (!res.ok) {
           state.setupError = 'Spotify rejected the token exchange. Double-check your Client ID and Redirect URI.';
-          state.showApiSetup = true;
           toast('Spotify login failed');
           return;
         }
@@ -545,7 +479,6 @@
         auth.refreshToken = data.refresh_token || '';
         auth.expiresAt = Date.now() + ((Number(data.expires_in) || 3600) * 1000);
         state.demoMode = false;
-        state.showApiSetup = false;
         state.setupError = '';
         saveAuth();
         toast('Spotify connected');
@@ -557,7 +490,6 @@
       } catch {
         history.replaceState(null, '', '/#timer');
         state.setupError = 'Network error while finishing Spotify sign-in.';
-        state.showApiSetup = true;
         toast('Spotify connection error');
       }
       return;
@@ -764,6 +696,10 @@
       state.shuffle = false;
     }
 
+    if (state.nativeAvailable && !state.nativePlaylistsLoaded && !state.nativePlaylistsLoading && Date.now() >= nativePlaylistsRetryAfter) {
+      fetchNativePlaylists(false);
+    }
+
     if (inputFocused && !forceRender) {
       updateProgressDom();
       return;
@@ -788,9 +724,14 @@
           stopNativePollTimer();
           if (hasFocusedNativeInput() && !forceRender) return;
           render(Boolean(forceRender));
-        } else if (!state.nativeAvailable) {
+        } else {
+          // Transient worker/server error (e.g. cold boot warmup) — keep native card & keep polling
           state.nativeChecked = true;
+          state.nativeOffline = true;
           state.nativeAvailable = false;
+          state.nativeHasSession = false;
+          state.isPlaying = false;
+          ensureNativePolling();
           if (hasFocusedNativeInput() && !forceRender) return;
           render(Boolean(forceRender));
         }
@@ -809,7 +750,7 @@
       state.nativeAvailable = false;
       state.nativeHasSession = false;
       state.isPlaying = false;
-      stopNativePollTimer();
+      ensureNativePolling();
       if (hasFocusedNativeInput() && !forceRender) return;
       render(Boolean(forceRender));
     }
@@ -827,7 +768,8 @@
       });
       if (!res.ok) return null;
       const data = await res.json();
-      if (seq < nativeAppliedSeq || !canUseNativeBridge() || isConnected() || state.demoMode) return null;
+      if (!canUseNativeBridge() || isConnected() || state.demoMode) return null;
+      if (seq < nativeAppliedSeq) return data;
       nativeAppliedSeq = seq;
       state.nativeOffline = false;
       applyNativeState(data, forceRender);
@@ -841,7 +783,7 @@
       state.nativeAvailable = false;
       state.nativeHasSession = false;
       state.isPlaying = false;
-      stopNativePollTimer();
+      ensureNativePolling();
       if (hasFocusedNativeInput() && !forceRender) return null;
       render(forceRender);
       return null;
@@ -876,7 +818,7 @@
       state.nativeAvailable = false;
       state.nativeHasSession = false;
       state.isPlaying = false;
-      stopNativePollTimer();
+      ensureNativePolling();
       render(true);
       toast('Local bridge offline — run Start-Abyssal-Local.bat');
       return;
@@ -898,71 +840,57 @@
     }, 3500);
   }
 
-  async function handleAddLinkSubmit(rawInput) {
-    const raw = String(rawInput || '').trim();
-    state.addLinkDraft = raw;
-    if (!raw) {
-      state.addLinkError = 'Paste a Spotify playlist, album, or track link first.';
-      render(true);
-      return;
-    }
-    if (state.addingLink) return;
+  async function fetchNativePlaylists(refresh = false) {
+    if (!canUseNativeBridge() || isConnected() || state.demoMode) return;
+    if (state.nativePlaylistsLoading && !refresh) return;
 
-    state.addingLink = true;
-    state.addLinkError = '';
-    render(true);
+    const seq = ++nativePlaylistsReqSeq;
+    state.nativePlaylistsLoading = true;
+    if (state.nativeDrawerOpen) render(true);
 
     try {
-      const res = await fetch(`${BRIDGE_BASE}/api/media/oembed?url=${encodeURIComponent(raw)}`, {
-        cache: 'no-store',
-      });
-      let data = null;
-      try {
-        data = await res.json();
-      } catch {
-        data = null;
-      }
-      if (!res.ok || !data || !data.ok || !isValidSpotifyUri(data.uri)) {
-        state.addingLink = false;
-        state.addLinkError = (data && data.error)
-          ? String(data.error)
-          : 'Enter a valid Spotify playlist, album, track, or episode link.';
-        render(true);
+      const url = `${BRIDGE_BASE}/api/media/playlists${refresh ? '?refresh=1' : ''}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (seq !== nativePlaylistsReqSeq) return;
+      if (!res.ok) {
+        state.nativePlaylistsLoading = false;
+        if (res.status === 404) {
+          state.nativePlaylistsLoaded = true;
+        } else {
+          nativePlaylistsRetryAfter = Date.now() + 15000;
+        }
+        if (state.nativeDrawerOpen) render(true);
         return;
       }
 
-      const uri = String(data.uri).trim();
-      const title = String(data.title || '').trim() || 'Spotify Item';
-      const meta = formatSpotifyMeta(data.type);
-      const thumb = sanitizeCoverImgUrl(data.thumbnailUrl);
-
-      state.savedPlaylists = [
-        { uri, title, meta, thumb },
-        ...state.savedPlaylists.filter((item) => item.uri !== uri),
-      ];
-      saveSavedPlaylists();
-
-      state.addingLink = false;
-      state.addLinkError = '';
-      state.addLinkDraft = '';
-      render(true);
-
-      const ctrlRes = await sendNativeControl({ action: 'play_uri', uri });
-      if (ctrlRes && ctrlRes.ok !== false) {
-        toast(`Playing ${title}`);
-      } else {
-        toast(state.nativeOffline ? 'Saved — start local bridge to play' : `Saved ${title} (could not start playback)`);
+      const data = await res.json();
+      if (seq !== nativePlaylistsReqSeq) return;
+      const rawList = data && Array.isArray(data.playlists) ? data.playlists : [];
+      const seen = new Set();
+      const validated = [];
+      for (const item of rawList) {
+        if (!item || typeof item !== 'object') continue;
+        const uri = String(item.uri || '').trim();
+        if (!isValidSpotifyUri(uri) || seen.has(uri)) continue;
+        seen.add(uri);
+        validated.push({
+          uri,
+          title: String(item.title || '').trim() || 'Spotify Playlist',
+          meta: String(item.meta || '').trim() || 'Spotify',
+          thumb: sanitizeCoverImgUrl(item.thumb),
+        });
       }
+
+      state.nativePlaylists = validated;
+      state.nativePlaylistsLoaded = true;
+      state.nativePlaylistsLoading = false;
+      nativePlaylistsRetryAfter = 0;
+      if (state.nativeDrawerOpen) render(true);
     } catch {
-      state.addingLink = false;
-      state.addLinkError = 'Local bridge offline — start Abyssal local server to add links.';
-      state.nativeChecked = true;
-      state.nativeOffline = true;
-      state.nativeAvailable = false;
-      state.nativeHasSession = false;
-      state.isPlaying = false;
-      stopNativePollTimer();
-      render(true);
+      if (seq !== nativePlaylistsReqSeq) return;
+      state.nativePlaylistsLoading = false;
+      nativePlaylistsRetryAfter = Date.now() + 15000;
+      if (state.nativeDrawerOpen) render(true);
     }
   }
 
@@ -1001,8 +929,9 @@
     }
     if (!isConnected()) {
       if (showNativeCard()) {
-        const savedSig = state.savedPlaylists.map((p) => p.uri).join(',');
-        const drawerSig = `${state.nativeDrawerOpen}|${savedSig}|${state.addingLink}|${state.addLinkError}|${state.showApiSetup}|${state.setupError}|${auth.clientId}`;
+        const drawerSig = state.nativeDrawerOpen
+          ? `1|${state.nativePlaylistsLoading}|${state.nativePlaylistsLoaded}|${state.nativePlaylists.map((p) => `${p.uri}:${p.title}:${p.thumb}`).join(',')}`
+          : '0';
         if (state.nativeAvailable && state.nativeHasSession) {
           const isMuted = state.nativeMuted || state.volume === 0;
           return `native-live|${state.trackId}|${state.title}|${state.isPlaying}|${state.nativeIsSpotify}|${state.nativeSpotifyRunning}|${state.nativeHasSession}|${state.nativeAppLabel}|${state.shuffle}|${state.nativeCanSeek}|${state.nativeCanShuffle}|${state.durationMs > 0}|${state.nativeMuted}|${isMuted}|${drawerSig}`;
@@ -1133,58 +1062,54 @@
   }
 
   function buildNativeDrawerHtml() {
-    const savedUris = new Set(state.savedPlaylists.map((item) => item.uri));
-    const curatedItems = CURATED_PLAYLISTS.filter((item) => !savedUris.has(item.uri));
-    const totalCount = state.savedPlaylists.length + curatedItems.length;
+    const count = state.nativePlaylists.length;
+    const headerHtml = `
+      <div class="sp-drawer-head">
+        <span>Your Playlists</span>
+        <span>${count} playlist${count === 1 ? '' : 's'} · <button type="button" class="sp-link-btn" data-sp-action="refresh-native-playlists"${state.nativePlaylistsLoading ? ' disabled' : ''}>${state.nativePlaylistsLoading ? 'Syncing...' : 'Refresh'}</button></span>
+      </div>
+    `;
 
-    const savedRowsHtml = state.savedPlaylists.map((item) => {
+    if (state.nativePlaylistsLoading && count === 0) {
+      return `
+        <div class="sp-playlist-drawer">
+          ${headerHtml}
+          <div class="sp-empty-note">Loading playlists from your Spotify app...</div>
+        </div>
+      `;
+    }
+
+    if (count === 0) {
+      return `
+        <div class="sp-playlist-drawer">
+          ${headerHtml}
+          <div class="sp-empty-note">No playlists found in your local Spotify app yet. Play a playlist in Spotify once to sync it here.</div>
+        </div>
+      `;
+    }
+
+    const rowsHtml = state.nativePlaylists.map((item) => {
       const safeThumb = sanitizeCoverImgUrl(item.thumb);
       const thumbHtml = safeThumb
         ? `<img src="${escHtml(safeThumb)}" alt="" loading="lazy" />`
         : FALLBACK_ART;
       return `
-        <div class="sp-pl-row">
-          <button type="button" class="sp-pl-item" data-sp-native-uri="${escHtml(item.uri)}" data-sp-native-title="${escHtml(item.title)}">
-            <span class="sp-pl-thumb">${thumbHtml}</span>
-            <span class="sp-pl-info">
-              <span class="sp-pl-name">${escHtml(item.title)}</span>
-              <span class="sp-pl-count">${escHtml(item.meta)}</span>
-            </span>
-            <span class="sp-pl-play">Play</span>
-          </button>
-          <button type="button" class="sp-pl-del" data-sp-remove-uri="${escHtml(item.uri)}" aria-label="Remove saved item" title="Remove">&times;</button>
-        </div>
+        <button type="button" class="sp-pl-item" data-sp-native-uri="${escHtml(item.uri)}" data-sp-native-title="${escHtml(item.title)}">
+          <span class="sp-pl-thumb">${thumbHtml}</span>
+          <span class="sp-pl-info">
+            <span class="sp-pl-name">${escHtml(item.title)}</span>
+            <span class="sp-pl-count">${escHtml(item.meta)}</span>
+          </span>
+          <span class="sp-pl-play">Play</span>
+        </button>
       `;
     }).join('');
 
-    const curatedRowsHtml = curatedItems.map((pl) => `
-      <button type="button" class="sp-pl-item" data-sp-native-uri="${escHtml(pl.uri)}" data-sp-native-title="${escHtml(pl.title)}">
-        <span class="sp-pl-thumb">${FALLBACK_ART}</span>
-        <span class="sp-pl-info">
-          <span class="sp-pl-name">${escHtml(pl.title)}</span>
-          <span class="sp-pl-count">${escHtml(pl.meta)}</span>
-        </span>
-        <span class="sp-pl-play">Play</span>
-      </button>
-    `).join('');
-
     return `
       <div class="sp-playlist-drawer">
-        <form class="sp-add-link-form" id="spAddLinkForm">
-          <input type="text" class="sp-add-input" id="spAddLinkInput" value="${escHtml(state.addLinkDraft)}" placeholder="Paste Spotify playlist, album, or track link..." autocomplete="off" spellcheck="false" />
-          <button type="submit" class="sp-add-btn"${state.addingLink ? ' disabled' : ''}>${state.addingLink ? 'Adding...' : 'Add &amp; Play'}</button>
-        </form>
-        ${state.addLinkError ? `<div class="sp-setup-error">${escHtml(state.addLinkError)}</div>` : ''}
-        <div class="sp-drawer-head">
-          <span>Focus Playlists</span>
-          <span>${totalCount} item${totalCount === 1 ? '' : 's'}</span>
-        </div>
+        ${headerHtml}
         <div class="sp-playlist-list">
-          ${savedRowsHtml}
-          ${curatedRowsHtml}
-        </div>
-        <div class="sp-drawer-footer">
-          <button type="button" class="sp-link-btn" data-sp-action="toggle-api-setup">Optional: Spotify Web API login</button>
+          ${rowsHtml}
         </div>
       </div>
     `;
@@ -1290,7 +1215,6 @@
             </div>
 
             ${state.nativeDrawerOpen ? buildNativeDrawerHtml() : ''}
-            ${state.showApiSetup ? buildApiSetupFormHtml() : ''}
           `;
           return;
         }
@@ -1326,7 +1250,6 @@
             </div>
           </div>
           ${state.nativeDrawerOpen ? buildNativeDrawerHtml() : ''}
-          ${state.showApiSetup ? buildApiSetupFormHtml() : ''}
         `;
         return;
       }
@@ -1547,19 +1470,6 @@
       return;
     }
 
-    const removeBtn = e.target.closest('[data-sp-remove-uri]');
-    if (removeBtn) {
-      e.stopPropagation();
-      const removeUri = removeBtn.dataset.spRemoveUri;
-      if (removeUri) {
-        state.savedPlaylists = state.savedPlaylists.filter((item) => item.uri !== removeUri);
-        saveSavedPlaylists();
-        render(true);
-        toast('Removed saved item');
-      }
-      return;
-    }
-
     const nativeUriBtn = e.target.closest('[data-sp-native-uri]');
     if (nativeUriBtn && !state.demoMode && !isConnected()) {
       const uri = nativeUriBtn.dataset.spNativeUri;
@@ -1599,9 +1509,8 @@
       render(true);
       return;
     }
-    if (action === 'toggle-api-setup') {
-      state.showApiSetup = !state.showApiSetup;
-      render(true);
+    if (action === 'refresh-native-playlists') {
+      fetchNativePlaylists(true);
       return;
     }
     if (action === 'launch-spotify') {
@@ -1628,7 +1537,6 @@
       clearTokens();
       state.setupError = '';
       if (canUseNativeBridge()) {
-        state.showApiSetup = false;
         render(true);
         startPolling(true);
       } else {
@@ -1642,6 +1550,9 @@
       if (!isConnected() && !state.demoMode && showNativeCard()) {
         state.nativeDrawerOpen = !state.nativeDrawerOpen;
         render(true);
+        if (state.nativeDrawerOpen && (!state.nativePlaylistsLoaded || state.nativePlaylists.length === 0)) {
+          fetchNativePlaylists(false);
+        }
         return;
       }
       state.drawerOpen = !state.drawerOpen;
@@ -1726,10 +1637,6 @@
   });
 
   cardEl.addEventListener('input', (e) => {
-    if (e.target.id === 'spAddLinkInput') {
-      state.addLinkDraft = e.target.value;
-      return;
-    }
     if (e.target.id !== 'spVolSlider') return;
     const val = Math.min(100, Math.max(0, Number(e.target.value) || 0));
     if (isNativeMode() && state.nativeMuted && val > 0) {
@@ -1787,12 +1694,6 @@
   });
 
   cardEl.addEventListener('submit', (e) => {
-    if (e.target.id === 'spAddLinkForm') {
-      e.preventDefault();
-      const input = document.getElementById('spAddLinkInput');
-      handleAddLinkSubmit(input ? input.value : state.addLinkDraft);
-      return;
-    }
     if (e.target.id !== 'spSetupForm') return;
     e.preventDefault();
     const input = document.getElementById('spClientIdInput');
@@ -1878,7 +1779,6 @@
   };
 
   loadAuth();
-  loadSavedPlaylists();
   handleCallback().then(() => {
     render(true);
     if (state.isTimerViewActive) startPolling(true);

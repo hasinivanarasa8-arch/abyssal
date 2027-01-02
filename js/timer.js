@@ -1,12 +1,19 @@
 /**
  * timer.js — Deep-ocean Timer & Stopwatch with Start/Pause/Reset/Lap, dynamic radial
- * SVG progress ring, presets, live corner indicator chip, and optional Web Audio chime.
+ * SVG progress ring, presets, live corner indicator chip, repeating oceanic Web Audio
+ * alarm chime, native Windows + browser completion notifications, and floating Alarm Banner.
  */
 (function () {
   const PLAY_ICON =
     '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6.5 4.5l10 5.5-10 5.5V4.5z" fill="currentColor" /></svg>';
   const PAUSE_ICON =
     '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="5.5" y="4.5" width="3.2" height="11" rx="1" fill="currentColor" /><rect x="11.3" y="4.5" width="3.2" height="11" rx="1" fill="currentColor" /></svg>';
+
+  const SOUND_STORAGE_KEY = 'abyssal_timer_sound_v1';
+  const ALARM_REPEAT_MS = 2200;
+  const ALARM_MAX_BURSTS = 27;
+  const ALARM_AUTO_STOP_MS = 60_000;
+  const ALARM_NOTES_HZ = [523.25, 659.25, 783.99, 1046.5];
 
   const els = {
     viewTitle: document.getElementById('timerViewTitle'),
@@ -34,19 +41,71 @@
     liveChip: document.getElementById('liveTimerChip'),
     liveChipText: document.getElementById('liveTimerChipText'),
     navBadge: document.getElementById('navTimerBadge'),
+    alarmBanner: document.getElementById('timerAlarmBanner'),
+    alarmSub: document.getElementById('timerAlarmSub'),
+    alarmSnoozeBtn: document.getElementById('timerAlarmSnoozeBtn'),
+    alarmDismissBtn: document.getElementById('timerAlarmDismissBtn'),
   };
 
+  function isLocalServer() {
+    return (
+      (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') &&
+      window.location.port === '4173'
+    );
+  }
+
+  function canUseLocalBridge() {
+    return (
+      isLocalServer() ||
+      window.location.protocol === 'file:' ||
+      Boolean(window.__TAURI__ || window.__TAURI_INTERNALS__)
+    );
+  }
+
+  const BRIDGE_BASE = isLocalServer() ? '' : 'http://127.0.0.1:4173';
+
+  function loadSoundPref() {
+    try {
+      const saved = window.localStorage.getItem(SOUND_STORAGE_KEY);
+      if (saved === '0') return false;
+      if (saved === '1') return true;
+    } catch (_) {
+      // Storage unavailable
+    }
+    return true;
+  }
+
+  function saveSoundPref(enabled) {
+    try {
+      window.localStorage.setItem(SOUND_STORAGE_KEY, enabled ? '1' : '0');
+    } catch (_) {
+      // Storage unavailable
+    }
+  }
+
   let mode = 'timer'; // 'timer' | 'stopwatch'
-  let soundEnabled = true;
+  let soundEnabled = loadSoundPref();
   let rafId = null;
   let bgIntervalId = null;
   let audioCtx = null;
+
+  // Alarm & notification state
+  let alarmRinging = false;
+  let alarmAudioActive = false;
+  let audioResumePending = false;
+  let alarmSessionId = 0;
+  let notifyAbortController = null;
+  let alarmIntervalId = null;
+  let alarmAutoStopId = null;
+  let titleFlashId = null;
+  let activeAlarmNodes = [];
+  let activeNotification = null;
 
   // Timer state
   let timerTotalMs = 5 * 60 * 1000;
   let timerRemainingMs = timerTotalMs;
   let timerRunning = false;
-  let timerEndPerf = 0;
+  let timerEndEpoch = 0;
 
   // Stopwatch state
   let swElapsedMs = 0;
@@ -81,36 +140,306 @@
     return h > 0 ? `${pad2(h)}:${pad2(m)}:${pad2(s)}.${pad2(cs)}` : `${pad2(m)}:${pad2(s)}.${pad2(cs)}`;
   }
 
-  function playChime() {
-    if (!soundEnabled) return;
+  function ensureAudioCtx() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioCtx || audioCtx.state === 'closed') {
+      audioCtx = new AudioCtx();
+    }
+    return audioCtx;
+  }
+
+  function unlockAudio() {
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!audioCtx || audioCtx.state === 'closed') {
-        audioCtx = new AudioCtx();
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
-      const ctx = audioCtx;
-      const notes = [523.25, 659.25, 783.99];
-      notes.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        const start = ctx.currentTime + i * 0.16;
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 1.1);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + 1.15);
-      });
+      const silentBuf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = silentBuf;
+      src.connect(ctx.destination);
+      src.start(0);
     } catch (_) {
       // Audio blocked or unavailable
     }
+  }
+
+  function stopAlarmAudio() {
+    alarmAudioActive = false;
+    if (alarmIntervalId !== null) {
+      clearInterval(alarmIntervalId);
+      alarmIntervalId = null;
+    }
+    if (alarmAutoStopId !== null) {
+      clearTimeout(alarmAutoStopId);
+      alarmAutoStopId = null;
+    }
+    if (activeAlarmNodes.length > 0) {
+      const now = audioCtx ? audioCtx.currentTime : 0;
+      const nodes = activeAlarmNodes;
+      activeAlarmNodes = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const entry = nodes[i];
+        try {
+          if (entry.gain && audioCtx) {
+            entry.gain.gain.cancelScheduledValues(now);
+            entry.gain.gain.setValueAtTime(Math.max(0.0001, entry.gain.gain.value || 0.0001), now);
+            entry.gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+          }
+          if (entry.osc) {
+            entry.osc.stop(now + 0.05);
+          }
+        } catch (_) {
+          // Oscillator already stopped
+        }
+      }
+    }
+  }
+
+  function scheduleAlarmBurst(ctx) {
+    const baseTime = ctx.currentTime + 0.02;
+    ALARM_NOTES_HZ.forEach((freq, i) => {
+      const start = baseTime + i * 0.14;
+      const end = start + 0.96;
+
+      const envGain = ctx.createGain();
+      envGain.gain.setValueAtTime(0.0001, start);
+      envGain.gain.exponentialRampToValueAtTime(0.26, start + 0.018);
+      envGain.gain.exponentialRampToValueAtTime(0.0001, end);
+      envGain.connect(ctx.destination);
+
+      const oscTri = ctx.createOscillator();
+      const gainTri = ctx.createGain();
+      oscTri.type = 'triangle';
+      oscTri.frequency.setValueAtTime(freq, start);
+      gainTri.gain.setValueAtTime(0.66, start);
+      oscTri.connect(gainTri);
+      gainTri.connect(envGain);
+
+      const oscSine = ctx.createOscillator();
+      const gainSine = ctx.createGain();
+      oscSine.type = 'sine';
+      oscSine.frequency.setValueAtTime(freq * 2, start);
+      gainSine.gain.setValueAtTime(0.34, start);
+      oscSine.connect(gainSine);
+      gainSine.connect(envGain);
+
+      const triEntry = { osc: oscTri, gain: envGain };
+      const sineEntry = { osc: oscSine, gain: envGain };
+      activeAlarmNodes.push(triEntry, sineEntry);
+
+      oscTri.onended = () => {
+        activeAlarmNodes = activeAlarmNodes.filter((n) => n !== triEntry && n !== sineEntry);
+        try {
+          oscTri.disconnect();
+          oscSine.disconnect();
+          gainTri.disconnect();
+          gainSine.disconnect();
+          envGain.disconnect();
+        } catch (_) {
+          // Already disconnected
+        }
+      };
+
+      oscTri.start(start);
+      oscSine.start(start);
+      oscTri.stop(end + 0.04);
+      oscSine.stop(end + 0.04);
+    });
+  }
+
+  function playAlarmBurst() {
+    if (!soundEnabled || !alarmAudioActive) return;
+    try {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        if (audioResumePending) return;
+        audioResumePending = true;
+        ctx
+          .resume()
+          .then(() => {
+            if (alarmRinging && alarmAudioActive && soundEnabled) {
+              scheduleAlarmBurst(ctx);
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            audioResumePending = false;
+          });
+        return;
+      }
+      scheduleAlarmBurst(ctx);
+    } catch (_) {
+      // Audio blocked or unavailable
+    }
+  }
+
+  function requestBrowserNotificationPermission() {
+    if (!isLocalServer()) return;
+    if (!('Notification' in window) || Notification.permission !== 'default') return;
+    try {
+      const req = Notification.requestPermission();
+      if (req && typeof req.catch === 'function') {
+        req.catch(() => {});
+      }
+    } catch (_) {
+      // Permission request unavailable
+    }
+  }
+
+  async function sendCompletionNotification(durationLabel, sessionId) {
+    const title = 'Abyssal Timer';
+    const body = `${durationLabel} timer finished`;
+
+    if (canUseLocalBridge()) {
+      const localAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      notifyAbortController = localAbort;
+      const timeoutId = localAbort ? setTimeout(() => localAbort.abort(), 12000) : null;
+      try {
+        const res = await fetch(`${BRIDGE_BASE}/api/notify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, body, sound: soundEnabled }),
+          signal: localAbort ? localAbort.signal : undefined,
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && data.shown) return;
+        }
+      } catch (_) {
+        // Local bridge unavailable or aborted — fall through only if alarm is still active
+      } finally {
+        if (timeoutId !== null) clearTimeout(timeoutId);
+        if (notifyAbortController === localAbort) notifyAbortController = null;
+      }
+    }
+
+    if (!alarmRinging || sessionId !== alarmSessionId) return;
+
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        const notif = new Notification(title, {
+          body,
+          requireInteraction: true,
+        });
+        activeNotification = notif;
+        notif.onclick = () => {
+          try {
+            window.focus();
+          } catch (_) {
+            // Focus not permitted
+          }
+          if (sessionId === alarmSessionId) {
+            stopAlarm();
+          }
+          try {
+            notif.close();
+          } catch (_) {
+            // Ignore close errors
+          }
+        };
+      } catch (_) {
+        // Browser Notification unavailable
+      }
+    }
+  }
+
+  function stopAlarm() {
+    const wasRinging = alarmRinging;
+    alarmRinging = false;
+    alarmSessionId += 1;
+    if (notifyAbortController) {
+      try {
+        notifyAbortController.abort();
+      } catch (_) {
+        // Ignore abort error
+      }
+      notifyAbortController = null;
+    }
+    stopAlarmAudio();
+
+    if (titleFlashId !== null) {
+      clearInterval(titleFlashId);
+      titleFlashId = null;
+    }
+    if (wasRinging || document.title !== 'Abyssal') {
+      document.title = 'Abyssal';
+    }
+
+    if (activeNotification) {
+      try {
+        activeNotification.close();
+      } catch (_) {
+        // Ignore close errors
+      }
+      activeNotification = null;
+    }
+
+    if (els.alarmBanner) {
+      els.alarmBanner.hidden = true;
+    }
+
+    syncLiveIndicators();
+  }
+
+  function startAlarm(durationLabel) {
+    stopAlarm();
+    alarmRinging = true;
+    const sessionId = alarmSessionId;
+
+    if (els.alarmSub) {
+      els.alarmSub.textContent = `${durationLabel} session complete`;
+    }
+    if (els.alarmBanner) {
+      els.alarmBanner.hidden = false;
+    }
+
+    if (soundEnabled) {
+      alarmAudioActive = true;
+      let burstCount = 1;
+      playAlarmBurst();
+      alarmIntervalId = setInterval(() => {
+        if (!alarmRinging || !alarmAudioActive || !soundEnabled) {
+          stopAlarmAudio();
+          return;
+        }
+        burstCount += 1;
+        if (burstCount > ALARM_MAX_BURSTS) {
+          stopAlarmAudio();
+          return;
+        }
+        playAlarmBurst();
+      }, ALARM_REPEAT_MS);
+
+      alarmAutoStopId = setTimeout(() => {
+        stopAlarmAudio();
+      }, ALARM_AUTO_STOP_MS);
+    }
+
+    let flashOn = true;
+    document.title = 'Timer Done — Abyssal';
+    titleFlashId = setInterval(() => {
+      if (!alarmRinging) {
+        clearInterval(titleFlashId);
+        titleFlashId = null;
+        document.title = 'Abyssal';
+        return;
+      }
+      flashOn = !flashOn;
+      document.title = flashOn ? 'Timer Done — Abyssal' : 'Abyssal';
+    }, 1000);
+
+    sendCompletionNotification(durationLabel, sessionId);
+    syncLiveIndicators();
+  }
+
+  function syncSoundToggleUI() {
+    if (els.soundBtn) els.soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+    if (els.soundOnIcon) els.soundOnIcon.hidden = !soundEnabled;
+    if (els.soundOffIcon) els.soundOffIcon.hidden = soundEnabled;
   }
 
   function setRingFraction(frac) {
@@ -161,15 +490,31 @@
 
   function syncLiveIndicators() {
     const anyRunning = timerRunning || swRunning;
-    if (anyRunning) {
+    if (alarmRinging) {
+      if (els.liveChip) {
+        els.liveChip.hidden = document.body.dataset.view === 'timer';
+        els.liveChip.classList.add('is-alarm');
+        els.liveChip.title = 'Timer finished — click to view';
+      }
+      if (els.liveChipText) els.liveChipText.textContent = 'Done';
+      if (els.navBadge) els.navBadge.textContent = 'Done';
+    } else if (anyRunning) {
       const label = mode === 'timer'
         ? formatTimer(timerRemainingMs)
         : formatStopwatch(swElapsedMs).split('.')[0];
-      if (els.liveChip) els.liveChip.hidden = document.body.dataset.view === 'timer';
+      if (els.liveChip) {
+        els.liveChip.hidden = document.body.dataset.view === 'timer';
+        els.liveChip.classList.remove('is-alarm');
+        els.liveChip.title = 'Timer running — click to view';
+      }
       if (els.liveChipText) els.liveChipText.textContent = label;
       if (els.navBadge) els.navBadge.textContent = label;
     } else {
-      if (els.liveChip) els.liveChip.hidden = true;
+      if (els.liveChip) {
+        els.liveChip.hidden = true;
+        els.liveChip.classList.remove('is-alarm');
+        els.liveChip.title = 'Timer running — click to view';
+      }
       if (els.navBadge) els.navBadge.textContent = 'Ready';
     }
   }
@@ -206,28 +551,37 @@
     timerRunning = false;
     timerRemainingMs = 0;
     clearBgInterval();
+    const durationLabel = formatTimer(timerTotalMs);
     if (els.status) els.status.textContent = 'Done';
     if (els.sub) els.sub.textContent = 'Focus session finished';
     if (els.chronoCard) els.chronoCard.classList.add('is-complete');
-    playChime();
-    window.showToast && window.showToast('Timer complete');
+    startAlarm(durationLabel);
     renderDisplay();
   }
 
+  function checkTimerCompletion() {
+    if (!timerRunning) return false;
+    const rem = Math.max(0, timerEndEpoch - Date.now());
+    timerRemainingMs = rem;
+    if (rem <= 0) {
+      completeTimer();
+      return true;
+    }
+    return false;
+  }
+
   function tick() {
-    const now = performance.now();
+    const nowPerf = performance.now();
 
     if (mode === 'timer' && timerRunning) {
-      timerRemainingMs = Math.max(0, timerEndPerf - now);
-      if (timerRemainingMs <= 0) {
-        completeTimer();
+      if (checkTimerCompletion()) {
         rafId = null;
         return;
       }
     }
 
     if (mode === 'stopwatch' && swRunning) {
-      swElapsedMs = now - swStartPerf;
+      swElapsedMs = nowPerf - swStartPerf;
     }
 
     renderDisplay();
@@ -243,23 +597,20 @@
     if (rafId === null) {
       rafId = requestAnimationFrame(tick);
     }
-    // Keep countdown completion firing even when window is minimized and rAF is paused
+    // Keep countdown completion firing on wall-clock time even when minimized or after brief sleep
     if (mode === 'timer' && timerRunning && bgIntervalId === null) {
       bgIntervalId = setInterval(() => {
         if (!timerRunning) {
           clearBgInterval();
           return;
         }
-        const rem = Math.max(0, timerEndPerf - performance.now());
-        timerRemainingMs = rem;
-        if (rem <= 0) {
-          completeTimer();
-        }
+        checkTimerCompletion();
       }, 500);
     }
   }
 
   function applyDurationFromInputs() {
+    stopAlarm();
     const h = Math.min(23, Math.max(0, parseInt(els.durHours && els.durHours.value, 10) || 0));
     const m = Math.min(59, Math.max(0, parseInt(els.durMinutes && els.durMinutes.value, 10) || 0));
     const s = Math.min(59, Math.max(0, parseInt(els.durSeconds && els.durSeconds.value, 10) || 0));
@@ -285,6 +636,7 @@
 
   function setMode(nextMode) {
     if (mode === nextMode) return;
+    stopAlarm();
     timerRunning = false;
     swRunning = false;
     clearBgInterval();
@@ -312,14 +664,17 @@
   }
 
   function start() {
+    stopAlarm();
+    unlockAudio();
     if (els.chronoCard) els.chronoCard.classList.remove('is-complete');
     if (mode === 'timer') {
       if (timerRemainingMs <= 0) {
         if (timerTotalMs <= 0) return;
         timerRemainingMs = timerTotalMs;
       }
+      requestBrowserNotificationPermission();
       timerRunning = true;
-      timerEndPerf = performance.now() + timerRemainingMs;
+      timerEndEpoch = Date.now() + timerRemainingMs;
       if (els.status) els.status.textContent = 'Running';
       if (els.sub) els.sub.textContent = '';
     } else {
@@ -334,7 +689,7 @@
 
   function stop() {
     if (mode === 'timer' && timerRunning) {
-      timerRemainingMs = Math.max(0, timerEndPerf - performance.now());
+      timerRemainingMs = Math.max(0, timerEndEpoch - Date.now());
       timerRunning = false;
       clearBgInterval();
       if (els.status) els.status.textContent = 'Paused';
@@ -358,6 +713,7 @@
   }
 
   function reset() {
+    stopAlarm();
     if (els.chronoCard) els.chronoCard.classList.remove('is-complete');
     if (mode === 'timer') {
       timerRunning = false;
@@ -372,6 +728,18 @@
     if (els.status) els.status.textContent = '';
     if (els.sub) els.sub.textContent = '';
     renderDisplay();
+  }
+
+  function snoozeFiveMinutes() {
+    stopAlarm();
+    if (mode !== 'timer') {
+      setMode('timer');
+    }
+    if (els.durHours) els.durHours.value = 0;
+    if (els.durMinutes) els.durMinutes.value = 5;
+    if (els.durSeconds) els.durSeconds.value = 0;
+    applyDurationFromInputs();
+    start();
   }
 
   function recordLap() {
@@ -428,12 +796,23 @@
   if (els.resetBtn) els.resetBtn.addEventListener('click', reset);
   if (els.lapBtn) els.lapBtn.addEventListener('click', recordLap);
 
+  if (els.alarmDismissBtn) {
+    els.alarmDismissBtn.addEventListener('click', stopAlarm);
+  }
+  if (els.alarmSnoozeBtn) {
+    els.alarmSnoozeBtn.addEventListener('click', snoozeFiveMinutes);
+  }
+
   if (els.soundBtn) {
     els.soundBtn.addEventListener('click', () => {
       soundEnabled = !soundEnabled;
-      els.soundBtn.setAttribute('aria-pressed', String(soundEnabled));
-      if (els.soundOnIcon) els.soundOnIcon.hidden = !soundEnabled;
-      if (els.soundOffIcon) els.soundOffIcon.hidden = soundEnabled;
+      saveSoundPref(soundEnabled);
+      syncSoundToggleUI();
+      if (soundEnabled) {
+        unlockAudio();
+      } else {
+        stopAlarmAudio();
+      }
       window.showToast && window.showToast(soundEnabled ? 'Chime enabled' : 'Chime muted');
     });
   }
@@ -444,14 +823,37 @@
     });
   }
 
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && alarmRinging) {
+        e.preventDefault();
+        e.stopPropagation();
+        stopAlarm();
+      }
+    },
+    true
+  );
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && mode === 'timer' && timerRunning) {
+      if (!checkTimerCompletion()) {
+        renderDisplay();
+      }
+    }
+  });
+
   // Clear any static initial placeholder labels
   if (els.status) els.status.textContent = '';
   if (els.sub) els.sub.textContent = '';
+
+  syncSoundToggleUI();
 
   window.TimerModule = {
     syncVisibility() {
       syncLiveIndicators();
     },
+    stopAlarm,
   };
 
   renderDisplay();
